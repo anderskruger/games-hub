@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>From Peasant to Knight</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#0a0508;display:flex;justify-content:center;align-items:center;font-family:'Courier New',Courier,monospace;overflow:hidden;}
+#game-wrap{width:768px;background:#000;border:4px solid #333;box-shadow:0 0 60px #000;position:relative;user-select:none;}
+#status{background:#060610;border-bottom:3px solid #1a1a33;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px;min-height:34px;}
+.s-name{color:#aaffaa;font-weight:bold;}
+.s-hp{color:#ff5555;letter-spacing:1px;}
+.s-gold{color:#ffcc00;}
+.s-chapter{color:#556688;font-size:11px;}
+#scene-canvas{display:block;width:768px;height:336px;image-rendering:pixelated;image-rendering:crisp-edges;cursor:default;}
+#narrative{background:#040408;border-top:2px solid #111;border-bottom:2px solid #111;padding:14px 20px;min-height:140px;max-height:140px;overflow-y:auto;line-height:1.7;font-size:13.5px;color:#c8c8dd;}
+#scene-title-txt{font-size:11px;color:#445588;text-transform:uppercase;letter-spacing:3px;margin-bottom:8px;}
+#choices-area{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#080808;padding:2px;}
+.choice{background:#0a0a1a;border:2px solid #222244;color:#7788cc;padding:10px 13px;font-family:'Courier New',monospace;font-size:13px;cursor:pointer;text-align:left;line-height:1.45;transition:background .1s,color .1s,border-color .1s;min-height:60px;}
+.choice:hover:not(:disabled){background:#141430;color:#aabbee;border-color:#4455aa;}
+.choice:disabled{opacity:0.28;cursor:not-allowed;}
+.ck{color:#334477;margin-right:5px;font-weight:bold;}
+#inv-bar{background:#060608;border-top:2px solid #111;padding:5px 12px;font-size:11px;color:#555566;min-height:26px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.inv-i{color:#998844;background:#110f00;border:1px solid #2a2500;padding:1px 7px;border-radius:1px;}
+
+/* Outcome overlay */
+#out-over{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.9);z-index:20;justify-content:center;align-items:center;flex-direction:column;padding:50px 60px;text-align:center;}
+#out-over.show{display:flex;}
+#out-txt{font-size:14px;line-height:1.85;color:#ccc;max-width:620px;margin-bottom:28px;}
+.big-btn{background:#0d2a0d;border:3px solid #3a7a3a;color:#88ee88;font-family:'Courier New',monospace;font-size:15px;padding:10px 36px;cursor:pointer;letter-spacing:2px;margin:4px;}
+.big-btn:hover{background:#1a4a1a;color:#aaffaa;}
+.big-btn.red{border-color:#7a1a1a;color:#ee5555;background:#2a0505;}
+.big-btn.red:hover{background:#3a0808;}
+
+/* Title screen */
+#title-scr{position:absolute;top:0;left:0;right:0;bottom:0;background:#000;z-index:100;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;}
+#title-canvas{display:block;width:768px;height:280px;image-rendering:pixelated;}
+.t-label{font-size:12px;color:#556;margin-top:6px;text-align:center;}
+.t-inp{background:#080808;border:2px solid #555;color:#fff;font-family:'Courier New',monospace;font-size:17px;padding:7px 18px;text-align:center;width:250px;outline:none;}
+.t-inp:focus{border-color:#aaa;}
+#t-subtitle{font-size:11px;color:#334;letter-spacing:3px;text-transform:uppercase;margin-bottom:4px;}
+
+/* Death screen */
+#dead-scr{position:absolute;top:0;left:0;right:0;bottom:0;background:#000;z-index:200;display:none;flex-direction:column;justify-content:center;align-items:center;gap:18px;text-align:center;padding:40px;}
+#dead-scr.show{display:flex;}
+#dead-ttl{font-size:38px;color:#cc0000;letter-spacing:8px;text-shadow:0 0 20px #ff0000;}
+#dead-txt{font-size:13px;color:#666;max-width:480px;line-height:1.9;}
+#dead-stat{font-size:12px;color:#444;margin-top:8px;}
+
+/* Victory screen */
+#win-scr{position:absolute;top:0;left:0;right:0;bottom:0;background:#000814;z-index:200;display:none;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center;padding:40px;}
+#win-scr.show{display:flex;}
+#win-ttl{font-size:30px;color:#ffcc00;letter-spacing:5px;text-shadow:0 0 20px #ffaa00;}
+#win-sub{font-size:13px;color:#aabb88;letter-spacing:2px;}
+#win-txt{font-size:13px;color:#aabbaa;max-width:580px;line-height:2;}
+
+/* Back-to-hub link */
+#back-to-hub{position:fixed;top:10px;left:10px;z-index:9999;color:#aaccff;background:rgba(10,10,20,.9);border:2px solid #334477;padding:5px 11px;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;text-decoration:none;text-transform:uppercase;}
+#back-to-hub:hover{background:#334477;color:#fff;border-color:#7788cc;}
+</style>
+</head>
+<body>
+<a id="back-to-hub" href="../index.html">&larr; ARCADE</a>
+<div id="game-wrap">
+  <!-- Title -->
+  <div id="title-scr">
+    <canvas id="title-canvas" width="256" height="93"></canvas>
+    <div id="t-subtitle">A D&amp;D Adventure</div>
+    <div class="t-label">Your true name, peasant:</div>
+    <input id="inp-name" class="t-inp" maxlength="18" placeholder="Enter your name" autocomplete="off">
+    <div class="t-label">A fake name to give strangers (optional):</div>
+    <input id="inp-fake" class="t-inp" maxlength="18" placeholder="e.g. &quot;Aldric the Traveler&quot;" autocomplete="off">
+    <button class="big-btn" onclick="startGame()" style="margin-top:12px;font-size:17px;padding:12px 48px;">BEGIN YOUR JOURNEY</button>
+  </div>
+
+  <!-- Main game -->
+  <div id="status">
+    <span class="s-name" id="s-name">???</span>
+    <span class="s-hp" id="s-hp">♥♥♥♥♥♥♥♥♥♥</span>
+    <span class="s-gold" id="s-gold">⚙ 5 gold</span>
+    <span class="s-chapter" id="s-chapter">Prologue</span>
+  </div>
+  <canvas id="scene-canvas" width="256" height="112"></canvas>
+  <div id="narrative">
+    <div id="scene-title-txt"></div>
+    <div id="story-txt"></div>
+  </div>
+  <div id="choices-area">
+    <button class="choice" id="c0"></button>
+    <button class="choice" id="c1"></button>
+    <button class="choice" id="c2"></button>
+    <button class="choice" id="c3"></button>
+  </div>
+  <div id="inv-bar">Inventory: <span id="inv-items" style="color:#443;">empty</span></div>
+
+  <!-- Outcome overlay -->
+  <div id="out-over">
+    <div id="out-txt"></div>
+    <button class="big-btn" id="out-cont-btn" onclick="continueGame()">Continue</button>
+    <button class="big-btn red" id="out-dead-btn" onclick="triggerDeath()" style="display:none">You have died...</button>
+  </div>
+
+  <!-- Death -->
+  <div id="dead-scr">
+    <div id="dead-ttl">YOU DIED</div>
+    <div id="dead-txt"></div>
+    <div id="dead-stat" id="dead-stat-txt"></div>
+    <button class="big-btn red" onclick="location.reload()">Try Again</button>
+  </div>
+
+  <!-- Victory -->
+  <div id="win-scr">
+    <div id="win-ttl">VICTORY!</div>
+    <div id="win-sub" id="win-sub-txt"></div>
+    <div id="win-txt" id="win-story-txt"></div>
+    <button class="big-btn" onclick="location.reload()" style="margin-top:16px;">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  AUDIO ENGINE
+// ============================================================
+let audioCtx = null;
+let musicNodes = [];
+let musicPlaying = '';
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function noteFreq(note) {
+  const notes = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const m = note.match(/^([A-G]#?)(\d)$/);
+  if (!m) return 0;
+  const n = m[1], oct = parseInt(m[2]);
+  const semi = (notes[n[0]] || 0) + (n[1]==='#'?1:0);
+  return 440 * Math.pow(2, (oct-4) + (semi-9)/12);
+}
+
+const TRACKS = {
+  village: {bpm:140, wave:'square', vol:0.08, melody:[
+    'C4','E4','G4','E4','C4','D4','F4','A4','G4','E4','C4','G3','A3','C4','E4','G4',
+    'F4','A4','C5','A4','F4','E4','G4','B4','C5','G4','E4','C4','D4','F4','G4','C4'
+  ]},
+  forest: {bpm:90, wave:'triangle', vol:0.07, melody:[
+    'A3','C4','E4','G4','A3','0','F3','A3','C4','E4','D4','0','G3','B3','D4','F4',
+    'E4','0','C4','A3','G3','0','A3','C4','D4','0','E4','G4','F4','0','E4','0'
+  ]},
+  battle: {bpm:180, wave:'square', vol:0.09, melody:[
+    'E4','E4','G4','E4','A4','G4','E4','0','D4','D4','F4','D4','G4','F4','D4','0',
+    'C4','E4','G4','C5','B4','G4','E4','C4','A3','C4','E4','A4','G4','E4','C4','0'
+  ]},
+  cave: {bpm:70, wave:'sawtooth', vol:0.05, melody:[
+    'A2','0','E3','0','D3','0','A2','0','G2','0','D3','0','C3','0','G2','0',
+    'F2','0','C3','0','B2','0','F2','0','E2','0','B2','0','A2','0','0','0'
+  ]},
+  city: {bpm:160, wave:'square', vol:0.07, melody:[
+    'G4','A4','B4','C5','D5','C5','B4','A4','G4','F4','E4','D4','C4','D4','E4','F4',
+    'G4','B4','D5','B4','G4','E4','G4','B4','C5','B4','A4','G4','F4','E4','D4','C4'
+  ]},
+  castle: {bpm:100, wave:'sawtooth', vol:0.08, melody:[
+    'A3','0','A3','G3','F3','0','G3','0','E3','0','E3','D3','C3','0','D3','0',
+    'F3','0','F3','E3','D3','0','E3','0','G3','0','G3','F3','E3','D3','C3','0'
+  ]},
+  victory: {bpm:160, wave:'square', vol:0.10, melody:[
+    'C4','E4','G4','C5','0','C5','0','B4','A4','G4','0','G4','0','F4','E4','D4',
+    'E4','G4','B4','E5','0','E5','0','D5','C5','B4','0','A4','G4','F4','E4','C5'
+  ]}
+};
+
+function playMusic(trackName) {
+  if (musicPlaying === trackName) return;
+  stopMusic();
+  musicPlaying = trackName;
+  const ac = getAudio();
+  const track = TRACKS[trackName];
+  if (!track) return;
+  const { bpm, wave, vol, melody } = track;
+  const noteDur = 60 / bpm / 2;
+  let i = 0;
+  const playNote = () => {
+    if (musicPlaying !== trackName) return;
+    const note = melody[i % melody.length];
+    i++;
+    if (note !== '0') {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = wave;
+      osc.frequency.value = noteFreq(note);
+      gain.gain.setValueAtTime(vol, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + noteDur * 0.85);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(); osc.stop(ac.currentTime + noteDur);
+      musicNodes.push(osc);
+    }
+    setTimeout(playNote, noteDur * 1000);
+  };
+  playNote();
+}
+
+function stopMusic() {
+  musicPlaying = '';
+  musicNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  musicNodes = [];
+}
+
+function sfx(type) {
+  const ac = getAudio();
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.connect(gain); gain.connect(ac.destination);
+  if (type === 'pick') {
+    osc.type = 'square'; osc.frequency.setValueAtTime(440, ac.currentTime);
+    osc.frequency.linearRampToValueAtTime(880, ac.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.12, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.15);
+    osc.start(); osc.stop(ac.currentTime + 0.15);
+  } else if (type === 'hit') {
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, ac.currentTime);
+    osc.frequency.linearRampToValueAtTime(80, ac.currentTime + 0.2);
+    gain.gain.setValueAtTime(0.15, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.22);
+    osc.start(); osc.stop(ac.currentTime + 0.25);
+  } else if (type === 'ok') {
+    osc.type = 'square'; osc.frequency.setValueAtTime(523, ac.currentTime);
+    osc.frequency.setValueAtTime(659, ac.currentTime + 0.08);
+    osc.frequency.setValueAtTime(784, ac.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.10, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.3);
+    osc.start(); osc.stop(ac.currentTime + 0.3);
+  } else if (type === 'death') {
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, ac.currentTime);
+    osc.frequency.linearRampToValueAtTime(60, ac.currentTime + 0.8);
+    gain.gain.setValueAtTime(0.12, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.85);
+    osc.start(); osc.stop(ac.currentTime + 0.9);
+  } else if (type === 'fanfare') {
+    [523,659,784,1046].forEach((f,i) => {
+      const o2 = ac.createOscillator(); const g2 = ac.createGain();
+      o2.connect(g2); g2.connect(ac.destination);
+      o2.type = 'square'; o2.frequency.value = f;
+      g2.gain.setValueAtTime(0.0, ac.currentTime + i*0.12);
+      g2.gain.linearRampToValueAtTime(0.1, ac.currentTime + i*0.12 + 0.02);
+      g2.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i*0.12 + 0.4);
+      o2.start(); o2.stop(ac.currentTime + i*0.12 + 0.45);
+    });
+    osc.stop();
+  }
+}
+
+// ============================================================
+//  GAME STATE
+// ============================================================
+const G = {
+  name: 'Aldric', fakeName: '',
+  hp: 10, maxHp: 10, gold: 5, rep: 0,
+  inv: [], flags: {},
+  scene: 'village_dawn', chapter: 1,
+  pendingNext: null, pendingDead: false, pendingDeadTxt: ''
+};
+
+function hasItem(name) { return G.inv.includes(name); }
+function addItem(name) { if (!G.inv.includes(name)) { G.inv.push(name); sfx('pick'); } }
+function removeItem(name) { G.inv = G.inv.filter(i => i !== name); }
+
+function roll(base, bonuses=[]) {
+  let chance = base;
+  bonuses.forEach(([flag, bonus]) => { if (G.flags[flag]) chance = Math.min(1, chance + bonus); });
+  return Math.random() < chance;
+}
+
+// ============================================================
+//  PIXEL ART GRAPHICS
+// ============================================================
+const C = document.getElementById('scene-canvas');
+const cx = C.getContext('2d');
+cx.imageSmoothingEnabled = false;
+
+const P = {
+  sky:'#4870c0', sky2:'#6890e0', grass:'#186820', grass2:'#208828',
+  dirt:'#7a5020', dirt2:'#9a6828', stone:'#808080', stone2:'#a0a0a0',
+  dark:'#101018', tree:'#145818', tree2:'#1c7020', bark:'#5a3010',
+  water:'#2040a0', water2:'#3060c0', snow:'#d8e0f0', snow2:'#f0f8ff',
+  warm:'#c06820', warm2:'#e08030', black:'#000000', white:'#ffffff',
+  red:'#cc2020', yellow:'#d8b800', gold:'#c8a000', purple:'#6020a0',
+  grey:'#606060', lgrey:'#a0a0a0',
+};
+
+let animFrame = 0;
+setInterval(()=>{animFrame++;drawCurrentBg();},250);
+
+function rect(x,y,w,h,color){cx.fillStyle=color;cx.fillRect(x,y,w,h);}
+function px(x,y,color){cx.fillStyle=color;cx.fillRect(x,y,1,1);}
+
+function drawSky(y1=0,y2=50,c1=P.sky,c2=P.sky2){rect(0,0,256,y2,c1);rect(0,y2,256,112-y2,c2);}
+function drawGround(y=60,c=P.grass,c2=P.dirt){rect(0,y,256,112-y,c);rect(0,y+6,256,4,c2);}
+
+function drawTree(x,y,w=12,h=22){
+  rect(x+w/2-1,y+h-6,3,6,P.bark);
+  rect(x,y+8,w,h-8,P.tree);
+  rect(x+1,y+4,w-2,12,P.tree2);
+  rect(x+2,y,w-4,8,P.tree);
+}
+
+function drawHouse(x,y,w=28,h=20,roofColor='#8b2020',wallColor='#c89050'){
+  rect(x,y+8,w,h,wallColor);
+  // Roof (triangle via rects)
+  for(let i=0;i<9;i++) rect(x+i,y+i,w-i*2,1,roofColor);
+  rect(x+10,y+10,8,10,'#3a2010'); // door
+  rect(x+4,y+12,5,5,'#88aacc');   // window
+  rect(x+18,y+12,5,5,'#88aacc');
+}
+
+function drawMountain(x,y,w=60,h=50,c=P.stone){
+  for(let i=0;i<h;i++) rect(x+i*(w/h/2)|0,y+h-i,w-i*(w/h)|0,1,i>h*.7?P.snow:c);
+}
+
+function drawWater(y=70){
+  rect(0,y,256,112-y,P.water);
+  for(let i=0;i<256;i+=16) rect(i+(animFrame%2)*4,y+3,8,2,P.water2);
+}
+
+function drawCastle(x,y,w=80,h=60){
+  rect(x,y,w,h,P.stone);
+  rect(x+2,y+2,w-4,h-2,'#606060');
+  // Battlements
+  for(let i=0;i<w;i+=8){rect(x+i,y-6,5,6,P.stone);}
+  // Gate
+  rect(x+w/2-8,y+h-20,16,20,'#101010');
+  for(let gy=y;gy<y+h;gy+=8) for(let gx=x;gx<x+w;gx+=8){
+    rect(gx,gy,1,8,'#404040'); rect(gx,gy,8,1,'#404040');
+  }
+  // Towers
+  rect(x-8,y-8,16,h+8,P.stone2);
+  rect(x+w-8,y-8,16,h+8,P.stone2);
+  for(let i=0;i<16;i+=4){rect(x-8+i,y-12,3,4,P.stone2);rect(x+w-8+i,y-12,3,4,P.stone2);}
+}
+
+function drawFigure(x,y,color='#c89050',headColor='#dda070',clothes=null){
+  // head
+  rect(x+2,y,4,4,headColor);
+  // body
+  rect(x+1,y+4,6,7,clothes||color);
+  // legs
+  rect(x+1,y+11,2,5,color);rect(x+5,y+11,2,5,color);
+  // arms
+  rect(x,y+4,2,5,color);rect(x+7,y+4,2,5,color);
+}
+
+function drawWolf(x,y,sit=false){
+  const h=sit?6:4;
+  rect(x,y+h,12,6,'#888888');   // body
+  rect(x+10,y+h-2,4,4,'#888888'); // head
+  rect(x+12,y+h-4,2,3,'#aaaaaa'); // snout
+  if(!sit){rect(x,y+h+6,2,4,'#888888');rect(x+4,y+h+6,2,4,'#888888');rect(x+7,y+h+6,2,4,'#888888');rect(x+10,y+h+6,2,4,'#888888');}
+  else{rect(x+2,y+h+6,8,3,'#888888');}
+  rect(x-2,y+h,2,3,'#888888'); // tail
+}
+
+function drawBear(x,y){
+  rect(x,y+4,18,12,'#7a4a18'); // body
+  rect(x+14,y,8,8,'#7a4a18');  // head
+  rect(x+16,y-2,5,4,'#8a5a20'); // snout
+  rect(x+15,y-1,2,2,'#101010'); // eye
+  rect(x,y+16,4,5,'#7a4a18');rect(x+6,y+16,4,5,'#7a4a18');rect(x+10,y+16,4,5,'#7a4a18');rect(x+14,y+16,4,5,'#7a4a18');
+}
+
+function drawTroll(x,y){
+  rect(x+2,y,10,10,'#4a7a30'); // head
+  rect(x,y+10,14,12,'#4a7a30'); // body
+  rect(x+3,y+22,3,8,'#4a7a30');rect(x+8,y+22,3,8,'#4a7a30'); // legs
+  rect(x-2,y+10,3,8,'#4a7a30');rect(x+13,y+10,3,8,'#4a7a30'); // arms
+  rect(x+3,y+2,3,3,'#202020'); // eyes
+  rect(x+8,y+3,2,2,'#ffff00'); // eye
+  rect(x+2,y+6,10,2,'#ff4444'); // mouth
+}
+
+function drawKnight(x,y){
+  // armored knight
+  rect(x+2,y,4,4,'#a0a0c0'); // helm
+  rect(x+1,y+4,6,7,'#8080a0'); // armor
+  rect(x+1,y+11,2,5,'#8080a0');rect(x+5,y+11,2,5,'#8080a0');
+  rect(x-1,y+4,2,5,'#6060a0');rect(x+7,y+4,2,5,'#6060a0');
+  rect(x+8,y+3,4,8,'#a0a060'); // sword
+  rect(x+7,y+6,6,2,'#c0c070'); // crossguard
+  rect(x-2,y+5,3,6,'#8080c0'); // shield
+}
+
+function drawQueen(x,y){
+  rect(x+2,y-3,4,5,'#ffcc44'); // crown
+  rect(x+1,y-1,2,2,'#ffcc44');rect(x+5,y-1,2,2,'#ffcc44');rect(x+3,y-2,2,1,'#ffcc44');
+  rect(x+2,y+2,4,4,'#dda070'); // face
+  rect(x,y+6,8,9,'#8020a0');   // robe
+  rect(x+1,y+15,2,5,'#8020a0');rect(x+5,y+15,2,5,'#8020a0');
+  rect(x-1,y+6,2,6,'#8020a0');rect(x+9,y+6,2,6,'#8020a0');
+}
+
+function drawEvil(x,y){
+  rect(x+2,y,4,4,'#303030'); // dark helm
+  rect(x,y+4,8,8,'#202020'); // black armor
+  rect(x,y+12,3,6,'#202020');rect(x+5,y+12,3,6,'#202020');
+  rect(x-2,y+4,3,6,'#202020');rect(x+9,y+4,3,6,'#202020');
+  rect(x+9,y+2,3,10,'#800000'); // dark sword
+  rect(x+1,y+1,2,2,'#ff2200'); // glowing eyes
+  rect(x+5,y+1,2,2,'#ff2200');
+  // dark cloak behind
+  rect(x-1,y+4,1,14,'#100010');rect(x+10,y+4,1,14,'#100010');
+}
+
+function drawMerchant(x,y){
+  rect(x+2,y,4,4,'#c89050');
+  rect(x+2,y-2,5,3,'#8b6030'); // hat
+  rect(x+0,y+4,8,8,'#406040');
+  rect(x+0,y+12,3,5,'#604020');rect(x+5,y+12,3,5,'#604020');
+  rect(x-1,y+4,2,5,'#406040');rect(x+9,y+4,2,5,'#406040');
+}
+
+function drawSoldier(x,y){
+  rect(x+2,y,4,4,'#c89050');
+  rect(x+1,y-2,6,3,'#808080'); // helm
+  rect(x+0,y+4,8,8,'#404080');
+  rect(x+0,y+12,3,5,'#404080');rect(x+5,y+12,3,5,'#404080');
+  rect(x-1,y+4,2,5,'#404080');rect(x+9,y+4,2,5,'#404080');
+  rect(x+9,y+3,2,8,'#c0c0c0'); // spear
+}
+
+function drawRuins(x,y){
+  rect(x,y+20,40,30,P.stone);
+  rect(x+5,y,8,40,'#707070');
+  rect(x+25,y+10,10,40,'#707070');
+  for(let i=0;i<40;i+=4) for(let j=0;j<30;j+=4){
+    if(Math.random()>.7) rect(x+i,y+20+j,3,3,'#505050');
+  }
+}
+
+function drawFire(x,y){
+  const t=animFrame%4;
+  const cols=['#ff8000','#ffaa00','#ff6000','#ffcc00'];
+  rect(x,y+8,8,6,cols[t]);rect(x+1,y+4,6,8,cols[(t+1)%4]);rect(x+2,y,4,8,cols[(t+2)%4]);
+}
+
+const BG_DRAWERS = {
+  village: ()=>{
+    drawSky();drawGround(60);
+    // Path
+    rect(100,60,56,52,P.dirt);rect(102,62,52,48,P.dirt2);
+    // Houses
+    drawHouse(20,28);drawHouse(180,32,'#6a4040','#b88050');drawHouse(130,38,'#5a5a30','#c0a060');
+    // Trees
+    drawTree(65,30);drawTree(78,35);drawTree(160,28);drawTree(172,33);
+    // Well
+    rect(115,62,10,6,'#706050');rect(116,58,8,4,'#806030');
+    // Peasant player figure
+    drawFigure(118,42,'#8a6030','#dda070','#404020');
+    // Dead messenger on ground
+    rect(128,68,20,4,'#8a6030'); // lying body
+    rect(126,66,5,5,'#dda070');  // head
+    // Star sparkle (animated)
+    if(animFrame%4<2){rect(108,44,2,2,'#ffffff');rect(110,42,2,2,'#ffff88');}
+  },
+  forest: ()=>{
+    rect(0,0,256,112,'#0a1808');
+    rect(0,65,256,47,'#101c08');
+    // Dense trees
+    for(let i=0;i<256;i+=14) drawTree(i,20+Math.abs((i*7)%16-8),'#0e4a14','#124818');
+    for(let i=5;i<256;i+=18) drawTree(i,35+Math.abs((i*5)%10-5),'#143a18','#0e3012');
+    // Dirt path
+    rect(110,65,36,47,'#5a3818');rect(112,70,32,42,'#6a4820');
+    // Fog at edges
+    rect(0,50,60,62,'#0a180820');rect(196,50,60,62,'#0a180820');
+    // Fireflies
+    if(animFrame%3===0){rect(80,55,2,2,'#ffffaa');rect(170,60,2,2,'#aaffaa');}
+    if(animFrame%3===1){rect(50,70,2,2,'#ffffaa');rect(200,65,2,2,'#aaff88');}
+    // Wolf
+    drawWolf(G.flags.wolf_fight_done?200:130, 52, false);
+    // Player
+    drawFigure(100,52);
+  },
+  road: ()=>{
+    drawSky();drawGround(58);
+    rect(100,58,56,54,'#7a5020');rect(102,60,52,52,'#8a6028');
+    drawTree(20,30);drawTree(35,35);drawTree(200,28);drawTree(215,33);
+    // Rolling hills
+    rect(0,50,100,20,P.grass2);rect(160,48,96,22,P.grass2);
+    drawFigure(118,45);
+    if(G.flags.wolf_companion) drawWolf(105,52);
+  },
+  bridge: ()=>{
+    drawSky('#4060a0','#6080c0');
+    rect(0,70,256,42,P.grass);
+    drawWater(80);
+    // Bridge
+    rect(90,70,76,10,'#9a7040');
+    for(let i=90;i<166;i+=6) rect(i,70,5,10,'#7a5020');
+    // Bridge rails
+    rect(90,68,2,12,'#8a6030');rect(164,68,2,12,'#8a6030');rect(90,68,76,2,'#8a6030');
+    // Troll under bridge
+    drawTroll(108,82);
+    // Player on road
+    drawFigure(60,58);
+    if(G.flags.wolf_companion) drawWolf(48,64);
+  },
+  merchant: ()=>{
+    drawSky();drawGround(60);
+    rect(100,60,56,52,P.dirt2);
+    drawTree(10,30);drawTree(230,32);
+    // Merchant wagon
+    rect(150,45,60,25,'#8b5020');
+    rect(148,48,64,8,'#a06030');
+    rect(152,40,4,5,'#606020'); // wheels
+    rect(198,40,4,5,'#606020');
+    rect(155,35,50,12,'#c07830'); // canopy
+    drawMerchant(165,38);
+    // Goods
+    rect(155,52,8,8,'#8b4020');rect(165,50,6,10,'#806040');
+    drawFigure(108,47);
+    if(G.flags.wolf_companion) drawWolf(97,54);
+  },
+  mountain: ()=>{
+    drawSky('#4468b0','#6688c0');
+    rect(0,40,256,72,'#505058');
+    drawMountain(0,10,100,70,'#606068');
+    drawMountain(80,5,120,80,'#505058');
+    drawMountain(160,15,100,70,'#586068');
+    // Snow at peaks
+    rect(30,10,40,15,P.snow);rect(120,5,50,18,P.snow);rect(200,15,40,14,P.snow);
+    // Path through
+    rect(110,55,36,57,'#504848');rect(112,60,32,52,'#604848');
+    drawFigure(118,52);
+    if(G.flags.wolf_companion) drawWolf(105,58);
+    // Bear
+    drawBear(145,55);
+  },
+  city: ()=>{
+    drawSky('#5078c8','#7098d8');
+    rect(0,55,256,57,'#606060'); // stone ground
+    // Buildings
+    for(let i=0;i<256;i+=30){
+      const h=30+((i*3)%20);
+      rect(i+2,55-h,25,h,'#707070');rect(i+2,55-h,25,1,'#909090');
+      rect(i+4,55-h+3,8,7,'#3a5a88');rect(i+15,55-h+3,8,7,'#3a5a88');
+    }
+    // Gate arch
+    rect(110,25,36,30,'#505050');rect(116,35,24,20,'#101010');
+    // People
+    drawFigure(70,43);drawFigure(90,46,'#c06020','#dda070','#604020');
+    drawMerchant(175,43);drawSoldier(200,41);
+    drawFigure(118,50);
+    if(G.flags.wolf_companion) drawWolf(105,56);
+  },
+  tavern: ()=>{
+    // Interior
+    rect(0,0,256,112,'#3a2510');
+    rect(0,80,256,32,'#5a3a18'); // floor
+    rect(0,0,256,20,'#4a3018'); // ceiling
+    // Walls with planks
+    for(let i=0;i<256;i+=20) rect(i,0,1,80,'#2a1808');
+    // Bar counter
+    rect(10,50,80,30,'#7a5020');rect(10,48,82,4,'#9a6828');
+    // Barrels
+    rect(15,55,14,20,'#8b5020');rect(15,52,14,4,'#9a5820');
+    rect(32,60,14,15,'#8b5020');
+    // Tables
+    rect(140,60,50,5,'#7a5020');rect(155,65,8,15,'#6a4018');rect(170,65,8,15,'#6a4018');
+    // Fire
+    drawFire(220,40);rect(215,64,26,16,'#5a3010'); // fireplace
+    rect(215,62,26,4,'#808070');// mantle
+    // NPCs
+    drawFigure(100,52,'#a06820','#c89050','#604020'); // barmaid
+    drawFigure(155,50,'#503818','#b87040','#302020'); // drunk patron
+    drawFigure(108,58);
+  },
+  ruins: ()=>{
+    rect(0,0,256,'#0c1208','#0c1208');cx.fillStyle='#0c1208';cx.fillRect(0,0,256,112);
+    rect(0,60,256,52,'#1a1408');
+    drawRuins(10,20);drawRuins(150,25);
+    // Columns
+    for(let i=80;i<180;i+=25){rect(i,20,8,60,'#605850');rect(i-1,18,10,4,'#706860');}
+    // Glowing artifact
+    const glow=['#00ff88','#00cc66','#44ffaa','#00ff88'];
+    rect(115,48,10,10,glow[animFrame%4]);rect(117,50,6,6,'#ffffff');
+    // Cobwebs and vines
+    rect(10,20,3,30,'#204020');rect(200,15,3,35,'#204020');
+    drawFigure(100,50);
+    if(G.flags.wolf_companion) drawWolf(88,56);
+  },
+  army_camp: ()=>{
+    drawSky('#304868','#405878');
+    rect(0,60,256,52,'#303820');
+    // Tents
+    for(let i=20;i<240;i+=45){
+      const h=25;
+      rect(i,60-h,35,h,'#505840');
+      for(let j=0;j<35;j+=2) rect(i+j,60-h+j/2,1,h-j/2,'#404830');
+      rect(i+14,50,8,10,'#202818'); // tent door
+    }
+    // Campfires
+    drawFire(108,52);drawFire(160,55);
+    rect(100,60,20,3,'#505020'); // log
+    // Soldiers
+    drawSoldier(70,48);drawSoldier(90,46);drawSoldier(185,49);
+    // Commander (fancier)
+    rect(125,38,6,5,'#c89050');rect(122,36,12,3,'#a0a020');// plumed helm
+    rect(120,43,10,10,'#404080');// officer's coat
+    drawFigure(108,50);
+    if(G.flags.wolf_companion) drawWolf(96,56);
+  },
+  siege: ()=>{
+    drawSky('#602018','#803020');
+    rect(0,60,256,52,'#303020');
+    // Burning village
+    drawHouse(30,30,'#5a1010','#a06040');drawFire(42,26);
+    drawHouse(170,32,'#5a1010','#9a5030');drawFire(182,28);
+    drawFire(100,42);drawFire(118,38);
+    // Smoke
+    for(let i=0;i<256;i+=5) if((i+animFrame)%8<3) rect(i,0+(i%20),3,30,'#30302080');
+    // Malvorn soldiers
+    rect(145,46,8,8,'#202020');rect(144,44,10,3,'#303030');// dark helm
+    rect(143,54,10,10,'#202020');rect(148,64,3,5,'#202020');rect(153,64,3,5,'#202020');
+    drawSoldier(165,46);drawSoldier(180,44);
+    // Player
+    drawFigure(100,50);
+    if(G.flags.wolf_companion) drawWolf(88,56);
+  },
+  castle_gates: ()=>{
+    drawSky('#201828','#302038');
+    rect(0,55,256,57,'#404040');
+    // Massive castle
+    drawCastle(60,0,136,60);
+    // Portcullis
+    rect(112,30,32,30,'#181818');
+    for(let i=0;i<32;i+=4) rect(112+i,30,2,30,'#303030');
+    for(let j=0;j<30;j+=5) rect(112,30+j,32,2,'#303030');
+    // Guards
+    drawKnight(96,36);drawKnight(158,36);
+    // Torches
+    drawFire(108,28);rect(106,28,4,8,'#7a4020');
+    drawFire(144,28);rect(142,28,4,8,'#7a4020');
+    drawFigure(100,55);
+    if(G.flags.wolf_companion) drawWolf(88,61);
+  },
+  throne_room: ()=>{
+    rect(0,0,256,112,'#181010');
+    rect(0,85,256,27,'#282018'); // floor
+    // Columns
+    for(let i=20;i<240;i+=40){rect(i,0,12,90,'#282020');for(let j=0;j<90;j+=6) rect(i,j,12,1,'#201818');}
+    // Windows (high)
+    rect(80,0,20,30,'#102030');rect(156,0,20,30,'#102030');
+    if(animFrame%4<2){rect(82,2,16,26,'#2040600a');}
+    // Throne
+    rect(110,30,36,55,'#301808');rect(114,28,28,4,'#503020');
+    for(let i=0;i<28;i+=4) rect(114+i,28,3,4,'#604020'); // throne top
+    // Evil lord on throne
+    drawEvil(121,36);
+    // Red carpet
+    rect(118,80,20,32,'#600010');
+    // Torches on walls
+    drawFire(30,15);drawFire(218,15);
+    drawFire(70,20);drawFire(178,20);
+    drawFigure(110,75);
+    if(G.flags.wolf_companion) drawWolf(95,81);
+  },
+  victory: ()=>{
+    rect(0,0,256,112,'#080c18');
+    rect(0,75,256,37,'#202828');
+    // Stars
+    for(let i=0;i<30;i++) rect((i*47)%256,(i*31)%70,1+(i%2),1+(i%2),animFrame%2?'#ffffee':'#ffffff');
+    // Hall pillars
+    for(let x=0;x<256;x+=30){rect(x,0,6,75,'#303038');rect(x-1,72,8,3,'#404048');}
+    // Stained light
+    rect(100,0,56,80,'#2040200a');
+    // Queen on platform
+    rect(110,55,36,20,'#302028'); // platform
+    drawQueen(124,38);
+    // Kneeling player (use knight sprite)
+    drawKnight(105,65);
+    // Golden glow
+    if(animFrame%2) rect(108,35,40,10,'#ffcc0018');
+    // Crowd
+    for(let i=10;i<256;i+=12) if(i<90||i>170) drawFigure(i,65+(i%3)*2,'#888050','#b08060');
+  }
+};
+
+let currentBg = 'village';
+function drawCurrentBg(){
+  cx.fillStyle='#000';cx.fillRect(0,0,256,112);
+  if(BG_DRAWERS[currentBg]) BG_DRAWERS[currentBg]();
+}
+
+// Title canvas
+function drawTitleScreen(){
+  const tc=document.getElementById('title-canvas');
+  const tx=tc.getContext('2d');
+  tx.imageSmoothingEnabled=false;
+  tx.fillStyle='#000814';tx.fillRect(0,0,256,93);
+  // Stars
+  for(let i=0;i<40;i++) {tx.fillStyle='#ffffff';tx.fillRect((i*47)%256,(i*31)%70,1,1);}
+  // Title text via pixel blocks
+  tx.fillStyle='#ffcc00';
+  tx.font='bold 8px monospace';
+  tx.fillText('FROM PEASANT TO KNIGHT',28,45);
+  tx.fillStyle='#88aacc';
+  tx.font='6px monospace';
+  tx.fillText('A D&D Adventure for the Brave',38,60);
+  // Castle silhouette
+  tx.fillStyle='#1a1030';
+  tx.fillRect(80,10,96,50);
+  for(let i=80;i<176;i+=8){tx.fillRect(i,4,5,6,'#1a1030');tx.fillStyle='#1a1030';tx.fillRect(i,4,5,6);}
+  tx.fillStyle='#101020';tx.fillRect(100,20,15,40);tx.fillRect(141,20,15,40);
+  tx.fillRect(112,30,32,30);
+}
+
+// ============================================================
+//  SCENES
+// ============================================================
+const SCENES = {};
+
+function def(id, data){ SCENES[id] = data; }
+
+def('village_dawn',{
+  title:'Chapter I — The Dying Messenger',
+  bg:'village', music:'village',
+  text: ()=>`Dawn breaks over Millhaven's thatched rooftops. You, ${G.name}, have hauled water from the well a hundred times. Today feels different.\n\nA horse staggers into the village square, its rider slumped and bleeding. The royal messenger slides into the mud, clutching a sealed letter stamped with the queen's crest. He rasps: "...Lord Malvorn... marches in seven days... queen must know..." His eyes go still.\n\nThe sealed letter lies in the mud at your feet. The village elder watches from across the square.`,
+  choices:[
+    {label:'Take the letter and vow to deliver it',
+     out: ()=>`You kneel and take the letter. Inside: Lord Malvorn's forces march on the capital. Commander Aldric at the army camp must be warned. The elder nods gravely. "Go, ${G.name}. You're our only hope." He presses a worn belt knife into your hands.`,
+     eff: ()=>{ addItem('Royal Missive'); addItem('Belt Knife'); G.flags.has_dagger=true; G.rep+=2; },
+     next:'forest_road'},
+    {label:'Call the elder — he should handle this',
+     out: ()=>`The elder reads the letter aloud to the gathering crowd. His hands tremble. "I am too old to travel. ${G.name}—you must go." He presses coins into your hand. "For the road. Godspeed."`,
+     eff: ()=>{ addItem('Royal Missive'); G.gold+=8; G.rep+=1; },
+     next:'forest_road'},
+    {label:'Check his coin purse first, then take the letter',
+     out: ()=>`Twelve copper coins — not much, but something. The elder catches your eye. A long, disappointed silence. You take the letter too. Somebody has to deliver it. "I'll go," you mutter. The elder says nothing. He doesn't have to.`,
+     eff: ()=>{ addItem('Royal Missive'); G.gold+=6; G.rep-=1; },
+     next:'forest_road'},
+    {label:'This is not your problem — return to your chores',
+     out: ()=>`The elder finds you at the well thirty minutes later. "No one else will go, ${G.name}." He looks exhausted. "The kingdom falls if that message doesn't reach Aldric. Please." He presses both the letter and his own hunting knife into your reluctant hands.`,
+     eff: ()=>{ addItem('Royal Missive'); addItem('Hunting Knife'); G.flags.has_dagger=true; },
+     next:'forest_road'}
+  ]
+});
+
+def('forest_road',{
+  title:'Chapter II — Into Darkwood',
+  bg:'forest', music:'forest',
+  text: ()=>`The road to Aldric's camp cuts through Darkwood Forest — three days' walk through shadow and silence. By midday you're deep inside, where ancient oaks blot out the sun and strange sounds drift between the trees.\n\nA grey wolf steps onto the path ahead. It's large — easily to your chest — with pale gold eyes locked onto yours. Its lips pull back. A low growl vibrates the air.\n\nIt doesn't attack. Not yet. It's... watching you.`,
+  choices:[
+    {label:'Reach into your pack and offer food calmly',
+     out: ()=>{ const ok=roll(0.45,[['has_dagger',0.15]]); if(ok){ G.flags.wolf_companion=true; addItem('Wolf Companion'); return `You crouch down, hold out dried bread, and make yourself small. The growling slows. One cautious step. Another. The wolf sniffs your hand... and sits. It has chosen you. You name it Grey. From now on, you are not alone.`; } else { G.hp-=2; sfx('hit'); return `You reach out but move too quickly. The wolf snaps — your arm bleeds freely. It retreats into the trees, whimpering. You bind the wound with torn cloth and press on. [−2 HP]`; } },
+     next: ()=>G.flags.wolf_companion?'old_bridge':'old_bridge'},
+    {label:'Fight it with whatever you have',
+     out: ()=>{ const ok=roll(0.30,[['has_dagger',0.35]]); if(ok){ addItem('Wolf Pelt'); G.flags.wolf_killed=true; return `The fight is brutal. If you have a blade, you use it. The wolf is fast but you're desperate. In the end, the animal lies still. You take its grey pelt — worth something in the city. You feel no pride. Just relief.`; } else { G.hp-=4; if(G.hp<=0){ G.pendingDeadTxt=`The wolf was faster than you. Your body was found three days later by a woodcutter. The message — and the kingdom — never reached its destination.`; return `The wolf moves like water. You barely land a blow before it's on you — claws, teeth, ground. You manage to crawl free, barely alive. You lie bleeding in the mud for what feels like hours. [−4 HP]`; } return `You fight hard but the wolf is faster. You manage to drive it off, but not before it opens three deep gashes across your arm. [−4 HP]`; } },
+     next: ()=>G.hp<=0?'__dead__':'old_bridge'},
+    {label:'Run back the way you came — find another path',
+     out: ()=>`You bolt. The wolf gives chase for thirty panting seconds before veering off. Heart hammering, you circle wide through the brush. The longer path costs you half a day and leaves you scratched and tired, but you emerge on the far side of the wood... and find an abandoned hunter's cache. Inside: a silver coin and a small vial of red liquid.`,
+     eff: ()=>{ G.gold+=5; addItem('Healing Potion'); G.flags.has_potion=true; },
+     next:'old_bridge'},
+    {label:'Pick up a stick and throw it hard to the side',
+     out: ()=>`The wolf's predator instinct takes over — its head snaps to follow the stick as it cracks against a tree. You walk briskly past, heart in your throat, eyes forward. Don't run. Don't show fear. You clear the wolf's territory without incident. Simple. Sometimes the obvious solution is the right one.`,
+     next:'old_bridge'}
+  ]
+});
+
+def('old_bridge',{
+  title:'Chapter III — The Troll\'s Toll',
+  bg:'bridge', music:'forest',
+  text: ()=>`The River Mern runs fast and cold between Darkwood and the lowlands. The only crossing: a rickety timber bridge — and beneath it, a troll the size of a wardrobe. It has a face like a crushed cabbage and hands like flat rocks.\n\nIt steps onto the bridge and blocks your path.\n\n"TOLL," it bellows. "Five gold. Or answer my riddle. Or I eat you. Choose."${G.flags.wolf_companion?'\n\nGrey presses against your leg, growling softly.':''}`,
+  choices:[
+    {label:'Pay the five gold toll',
+     out: ()=>{ if(G.gold>=5){ G.gold-=5; return `You count out five gold coins. The troll bites each one, nods, and steps aside with unexpected dignity. "Bridge is yours, traveler." You cross quickly. The kingdom's salvation is apparently five gold coins.`; } else { G.hp-=3; sfx('hit'); return `You turn out your pockets — not enough. The troll's patience evaporates. One meaty fist clips your shoulder and sends you sprawling. "Come back with GOLD," it roars. You scramble across anyway, bleeding from the impact. [−3 HP]`; } },
+     next:'merchant_road'},
+    {label:'Challenge it to a riddle contest',
+     out: ()=>{ const ok=roll(0.5,[['rep',G.rep>2?0.1:0]]); if(ok){ G.gold+=8; return `"Very well," the troll grumbles. It asks: "I have cities, but no houses live there. I have mountains, but no trees grow there. What am I?" A map. You answer without hesitation. The troll stares. Then stares more. "...Fine." It throws a pouch of coins at your feet in fury. Eight gold. `; } else { G.hp-=2; sfx('hit'); return `The troll asks its riddle and you guess wrong. It gleefully cuffs you aside — not hard enough to kill, but hard enough to sting. You scramble past it while it's laughing. [−2 HP]`; } },
+     next:'merchant_road'},
+    {label:'Use the wolf to scare it away',
+     out: ()=>{ if(G.flags.wolf_companion){ G.flags.wolf_scared_troll=true; G.rep+=1; return `Grey steps forward, hackles raised, and lets out a howl that echoes off the river stones. The troll goes very still. Trolls, it turns out, have ancient and very reasonable fears of wolves. It backs away, step by step, until it falls off the riverbank with a tremendous splash. You find its coin pouch on the bridge: twelve gold pieces.`; } else { G.hp-=3; sfx('hit'); return `You gesture theatrically at the treeline, shouting "My wolf! Attack!" Nothing happens. The troll looks at the trees. Looks at you. Looks at the trees again. Then it hits you. Hard. [−3 HP]`; } },
+     eff: ()=>{ if(G.flags.wolf_companion) G.gold+=12; },
+     next:'merchant_road'},
+    {label:'Fight the troll outright',
+     out: ()=>{ const ok=roll(0.2,[['has_dagger',0.25],['wolf_companion',0.3]]); if(ok){ G.rep+=2; return `Against all odds — and troll — you win. You don't know how. Adrenaline, luck, and a well-timed blow to its knee. The troll crashes into the river bellowing. You cross with scraped knuckles and a growing legend.`; } else { G.hp-=5; sfx('hit'); if(G.hp<=0){ G.pendingDeadTxt=`The troll was three times your size. The river carried what remained of you downstream. They say the troll still wears your belt as a trophy.`; return `The troll... wins. It's not even close.`; } return `You fight and lose comprehensively. The troll tosses you aside like a rag. You drag yourself across the bridge while it watches, apparently amused. [−5 HP]`; } },
+     next: ()=>G.hp<=0?'__dead__':'merchant_road'}
+  ]
+});
+
+def('merchant_road',{
+  title:'Chapter IV — The Wandering Merchant',
+  bg:'merchant', music:'village',
+  text: ()=>`You emerge from the lowlands onto the King's Road. A merchant's wagon sits tilted at the roadside — one wheel deep in a rut. A stout man in a green coat curses at it. When he sees you, his expression shifts from frustration to calculation.\n\n"You there! Strong back, by the look of you. Help me with this wheel and I'll make it worth your while."\n\nHis wagon is loaded with trade goods: blades, potions, maps. His eyes flick to your pack — and to the royal seal visible on the missive.`,
+  choices:[
+    {label:'Help him fix the wheel (earn a discount)',
+     out: ()=>`Twenty minutes of heaving and swearing later, the wheel is free. The merchant pumps your hand. "Aldran the Trader. What can I do for you, friend?" He spreads his wares with a showman's flourish. You can buy at half price — a dagger for 3 gold, a potion for 2.`,
+     eff: ()=>{ G.flags.merchant_helped=true; G.rep+=1; if(!G.flags.has_dagger){ addItem('Steel Dagger'); G.flags.has_dagger=true; G.gold=Math.max(0,G.gold-3); } else if(!G.flags.has_potion){ addItem('Healing Potion'); G.flags.has_potion=true; G.gold=Math.max(0,G.gold-2); } },
+     next:'mountain_path'},
+    {label:'Sell the wolf pelt (if you have it)',
+     out: ()=>{ if(hasItem('Wolf Pelt')){ removeItem('Wolf Pelt'); G.gold+=10; return `The merchant's eyes light up at the grey wolf pelt. "Fine quality. I'll give you ten gold." You haggle half-heartedly and accept. Ten gold is ten gold.`; } else { return `"Nothing to sell?" He shrugs. "Then perhaps you'd like to buy? Fine steel dagger — eight gold." You can't afford it, or don't need it. He waves you off with a merchant's polite indifference.`; } },
+     next:'mountain_path'},
+    {label:'Buy a dagger or potion with gold',
+     out: ()=>{ if(G.gold>=8&&!G.flags.has_dagger){ addItem('Steel Dagger'); G.flags.has_dagger=true; G.gold-=8; return `Eight gold buys you a clean steel dagger with a leather-wrapped grip. "Best blade this side of Aldwick," the merchant assures you. It fits your hand like it was made for it.`; } else if(G.gold>=4&&!G.flags.has_potion){ addItem('Healing Potion'); G.flags.has_potion=true; G.gold-=4; return `Four gold for a small red vial of healing tonic. "One sip restores good color to your cheeks," the merchant says cheerfully. "Two sips and you'll feel seventeen again."`; } else { return `You browse his wares. Nothing you need, or nothing you can afford. The merchant wishes you a safe journey with the professional warmth of someone who made exactly zero gold from this interaction.`; } },
+     next:'mountain_path'},
+    {label:'Rob him at knifepoint',
+     out: ()=>{ const ok=roll(0.4,[['has_dagger',0.2]]); if(ok){ G.gold+=15; G.rep-=3; addItem('Steel Dagger'); G.flags.has_dagger=true; addItem('Healing Potion'); G.flags.has_potion=true; return `A poor choice, but an effective one. The merchant hands over his coin box and several items without a word, eyes wide. As you leave he shouts: "I'll report you to the city guard, villain!" Your reputation takes a blow. But your pack is heavier.`; } else { G.hp-=2; sfx('hit'); return `You pull your weapon — but Aldran is faster than he looks. A hidden cudgel smacks your wrist, and he's screaming for the militia before you can react. You flee empty-handed. [−2 HP]`; } },
+     next:'mountain_path'}
+  ]
+});
+
+def('mountain_path',{
+  title:'Chapter V — The Greypeak Pass',
+  bg:'mountain', music:'cave',
+  text: ()=>`Greypeak Pass is the fastest route to the army camp. The trail narrows to a ribbon of ice-crusted rock above a bone-white valley. By the time you reach the high cave — the only shelter before the summit — you understand why locals call it "the throat."\n\nA brown bear blocks the cave mouth. Not a small bear. A very, very large bear. It stands on its rear legs, testing the wind. It smells you.\n\n${G.flags.wolf_companion?`Grey growls low beside you, hackles up. The bear clocks the wolf. Something ancient passes between them.`:`You are alone on this mountain ledge with a bear.`}`,
+  choices:[
+    {label:G.flags.wolf_companion?'Let Grey challenge the bear':'Make noise to scare the bear',
+     out: ()=>{ if(G.flags.wolf_companion){ G.flags.bear_scared=true; addItem('Bear Tooth (trophy)'); G.gold+=5; return `Grey launches forward with a ferocious display — circling, snapping, herding. The bear, confused by the wolf's confidence, decides the cave isn't worth this trouble. It lumbers away down the slope. Inside the cave you find the bear's cache: a small chest with coins and a dried honey-cake.`; } else { const ok=roll(0.55); if(ok){ return `You bang your pack, shout, wave your arms. The bear blinks. It huffs. Then, to your enormous relief, it turns and walks away. Not all battles need to be fought with steel.`; } else { G.hp-=3; sfx('hit'); return `The noise agitates it. It charges. You dive aside but a paw clips your back. You make it into the cave bleeding, listening to the bear growl outside for an hour before it moves on. [−3 HP]`; } } },
+     next:'dark_ruins'},
+    {label:'Fight the bear',
+     out: ()=>{ const ok=roll(0.2,[['has_dagger',0.3],['wolf_companion',0.35]]); if(ok){ addItem('Bear Claw Necklace'); G.rep+=2; return `A desperate battle in the snow. Somehow — somehow — you prevail. The bear retreats, badly wounded. You find yourself sitting in the cave entrance, shaking, staring at the valley below. You take a claw as proof that this actually happened.`; } else { G.hp-=4; sfx('hit'); if(G.hp<=0){ G.pendingDeadTxt=`Bears are stronger than people. This is a fact that was always true and is now painfully relevant.`; return 'Fatal wounds. The bear ends your journey here.'; } return `It goes very badly. You survive by retreating off the path and hiding in a snowbank for two hours. [−4 HP]`; } },
+     next: ()=>G.hp<=0?'__dead__':'dark_ruins'},
+    {label:'Find the alternate trail around the cave',
+     out: ()=>{ G.hp-=1; sfx('hit'); return `There is an alternate trail. You find it after thirty minutes of searching. It's mostly ice, somewhat vertical, and takes twice as long. You arrive at the far side bruised, frostbitten, and minus one dignity — but alive. [−1 HP]`; },
+     next:'dark_ruins'},
+    {label:'Use your healing potion to restore strength first',
+     out: ()=>{ if(G.flags.has_potion){ removeItem('Healing Potion'); G.flags.has_potion=false; const restore=Math.min(4,G.maxHp-G.hp); G.hp=Math.min(G.maxHp,G.hp+4); sfx('ok'); return `You drink the red vial before approaching. Warmth floods through your body. Wounds knit. Confidence returns. [+4 HP] Then you face the bear — still scary, but you face it from a stronger position. You make enough noise to drive it off without a scratch.`; } else { return `You reach into your pack but find no potion — you never had one, or already used it. The bear watches this fumbling with what you can only describe as contempt. You're forced to try scaring it away instead, with mixed results.`; } },
+     next: ()=>{ if(!G.flags.has_potion) return 'mountain_path'; return 'dark_ruins'; }}
+  ]
+});
+
+def('dark_ruins',{
+  title:'Chapter VI — The Ruins of Valdorn Keep',
+  bg:'ruins', music:'cave',
+  text: ()=>`Off the main road, half-swallowed by vine and soil, stand the ruins of Valdorn Keep — older than memory. You might have passed them by, but a faint glow pulses from within. Green. Rhythmic. Impossible to ignore.\n\nInside, past crumbling arches, you find an altar with two objects: a glowing amulet on a chain, and a stone chest. An inscription on the altar reads in old script: "Truth endures. Corruption leaves marks. Take what you need."\n\nThis place feels old. Significant. Dangerous.`,
+  choices:[
+    {label:'Take the glowing amulet',
+     out: ()=>{ addItem('Amulet of Valdorn'); G.flags.has_amulet=true; return `The moment you lift it, images flood your mind — Lord Malvorn, years younger, making a pact with a dark figure. Names. Dates. The betrayal laid bare. The amulet grows warm against your chest. Whatever it is, it has chosen you.`; },
+     next:'city_gates'},
+    {label:'Open the stone chest for evidence',
+     out: ()=>{ addItem('Evidence Scroll'); G.flags.has_evidence=true; return `Inside: a rolled scroll — the original contract between Lord Malvorn and mercenary guilds, detailing his planned coup. Signed. Sealed. Damning. This is exactly what the queen needs to try him before the noble council rather than ignite a civil war.`; },
+     next:'city_gates'},
+    {label:'Study all inscriptions before taking anything',
+     out: ()=>{ addItem('Amulet of Valdorn'); addItem('Evidence Scroll'); G.flags.has_amulet=true; G.flags.has_evidence=true; G.rep+=2; return `You spend an hour reading carefully. The inscriptions tell Malvorn's full history — and grant you context that makes both objects make sense. You take both. More importantly, you understand now. This wasn't just politics. It was a centuries-old conspiracy.`; },
+     next:'city_gates'},
+    {label:'Disturb nothing — this place feels cursed',
+     out: ()=>{ G.rep+=1; return `Wisdom, perhaps. You leave the altar untouched. As you step back into the light, you hear a sound behind you — like something settling, satisfied. The glow fades. Whatever tested you, you passed by leaving it alone. Or perhaps you missed something vital.`; },
+     next:'city_gates'}
+  ]
+});
+
+def('city_gates',{
+  title:'Chapter VII — The City of Aldwick',
+  bg:'city', music:'city',
+  text: ()=>`After five days on the road, Aldwick rises before you — high stone walls, iron gates, and a queue of merchants waiting to be processed by the city guard. Two armored guards check papers and ask questions. One spots you immediately.\n\n"Name?" he barks, stylus poised over his ledger. "Purpose in Aldwick?"\n\n${G.flags.has_evidence||G.flags.has_amulet?`The amulet pulses faintly against your chest.`:``}${G.fakeName?`\n\nYou remember the fake name you prepared: "${G.fakeName}." Nobody here knows you yet.`:''}`,
+  choices:[
+    {label:`Give your real name: ${G.name}`,
+     out: ()=>{ G.flags.gave_real_name=true; G.rep+=1; return `"${G.name}, of Millhaven." The guard writes it down. "Purpose?" "Royal courier." You show the sealed missive. His eyebrows rise. "Through, then. Mind the curfew — sundown." Your name is in their ledger. That could help, or complicate things, later.`; },
+     next:'city_market'},
+    {label: ()=>G.fakeName?`Give a false name: "${G.fakeName}"`:'Invent a false name on the spot',
+     out: ()=>{ G.flags.gave_fake_name=true; const fn=G.fakeName||'Aldric of Northfen'; return `"${fn}," you say without hesitation. The guard writes it. "Merchant," you add. He barely looks up. Anonymous in a large city — that's not always a bad thing. You slip through the gate and into the crowd.`; },
+     next:'city_market'},
+    {label:'Bribe the guard to skip questioning',
+     out: ()=>{ if(G.gold>=6){ G.gold-=6; return `A folded six-gold note slipped with the handshake — the universal grammar of city life. The guard pockets it smoothly. "On your way." No questions. No ledger. You're a ghost in this city.`; } else { return `You try but your purse is too thin. The guard stares at the two coins in your hand, then at you, with a look that could curdle milk. You shuffle into the regular queue.`; } },
+     next:'city_market'},
+    {label:'Sneak in with the merchant carts',
+     out: ()=>{ const ok=roll(0.55,[['rep',G.rep<0?-0.1:0]]); if(ok){ G.flags.sneaked_in=true; return `You duck behind a spice cart as it trundles through. A tense sixty seconds under heavy burlap. Then you're inside. You emerge from the cart smelling of cumin and triumph.`; } else { G.hp-=1; sfx('hit'); return `A guard spots you crawling out from behind the cart. You bolt. He gives chase. You lose him in the market but lose a gold coin in the scramble too. [−1 HP, −1 gold]`; } },
+     eff: ()=>{ if(!G.flags.sneaked_in) G.gold=Math.max(0,G.gold-1); },
+     next:'city_market'}
+  ]
+});
+
+def('city_market',{
+  title:'Chapter VIII — Aldwick Market',
+  bg:'city', music:'city',
+  text: ()=>`The market is a storm of commerce — barkers, beggars, smiths, spice merchants. You have business here: the army camp lies two days east, and you need supplies. But you also overhear someone at a stall say Malvorn's agents are in the city, watching the roads.\n\nYour current gold: ${G.gold}. Your health: ${G.hp}/${G.maxHp}.\n\nWhat do you do in the market?`,
+  choices:[
+    {label:'Buy leather armor (8 gold)',
+     out: ()=>{ if(G.gold>=8){ G.gold-=8; addItem('Leather Armor'); G.flags.has_armor=true; G.maxHp=Math.min(14,G.maxHp+2); G.hp=Math.min(G.maxHp,G.hp+2); return `A leather breastplate, patched but solid. The armorer cinches it tight. "This'll stop a blade that isn't trying too hard," he says with professional modesty. Your max health improves. [+2 max HP]`; } else { return `You admire the armor but your gold falls short. The armorer gives you the look every honest merchant gives to dreamers. You move on.`; } },
+     next:'tavern'},
+    {label:'Ask merchants about Malvorn\'s movements',
+     out: ()=>{ G.flags.knows_patrol=true; G.rep+=1; return `Dropping careful questions at three different stalls, you piece together intelligence: Malvorn's advance force has already seized the eastern mill towns. His personal guard are here in Aldwick searching for royal agents. Most importantly — the castle has a servants' entrance through the laundry quarter that's rarely guarded.`; },
+     next:'tavern'},
+    {label:'Sell items for travel gold',
+     out: ()=>{ let earned=0; const items=[['Wolf Pelt',10],['Bear Tooth (trophy)',4],['Bear Claw Necklace',6]]; items.forEach(([name,val])=>{ if(hasItem(name)){ removeItem(name); earned+=val; }}); if(earned>0){ G.gold+=earned; return `You sell what you have. The pawnbroker haggles but not too hard. ${earned} gold changes hands.`; } else { return `Nothing to sell, or nothing the market wants. You hold onto what you have.`; } },
+     next:'tavern'},
+    {label:'Find the local thieves\' guild contact',
+     out: ()=>{ G.flags.found_guild=true; return `A half-heard phrase — "The Blind Crow" — and a back-alley sign of two crossed fingers leads you to a basement door. Inside: a one-eyed woman named Vesper studies you with professional interest. "We know who you are, courier. We know about the message. And we can get you into the castle. For a price."`; },
+     next:'tavern'}
+  ]
+});
+
+def('tavern',{
+  title:'Chapter IX — The Broken Shield Tavern',
+  bg:'tavern', music:'village',
+  text: ()=>`The Broken Shield smells of pine resin and old ale. It's the kind of tavern where secrets are both traded and kept. The barmaid — Mira, according to the embroidered apron — sets a tankard in front of you without being asked.\n\n"You've got the look," she says quietly. "Royal courier. Had three come through before Malvorn's men got them."\n\nShe leans forward. "There's a man in the corner who says he can get past the castle garrison. And that drunk over there? He's not as drunk as he looks."`,
+  choices:[
+    {label:'Talk to the suspicious man in the corner',
+     out: ()=>{ G.flags.met_spy=true; G.flags.knows_secret_passage=true; return `He is an ex-castle servant named Dort — dismissed for knowing too much. For three gold, he draws you a map on a scrap of linen: the laundry passage, the blind spots in the garrison patrols, and the location of the servants' stair that leads directly to the throne level. Three gold well spent.`; },
+     eff: ()=>{ G.gold=Math.max(0,G.gold-3); },
+     next: ()=>G.flags.joined_army?'village_siege':'army_camp'},
+    {label:'Question the "drunk" for intelligence',
+     out: ()=>{ G.flags.met_agent=true; G.rep+=2; return `He's a queen's intelligence agent named Sable. He's been tracking Malvorn's network in the city. He hands you an encoded letter for Commander Aldric: "Tell him the eastern gates are compromised. Tell him the garrison inside the castle has been bought — eight men loyal, forty not." He presses another item into your hand.`; },
+     eff: ()=>{ addItem('Agent\'s Report'); },
+     next: ()=>G.flags.joined_army?'village_siege':'army_camp'},
+    {label:'Ask Mira about the castle layout',
+     out: ()=>{ G.flags.knows_castle=true; G.rep+=1; return `Mira grew up in the castle kitchens. She talks while polishing glasses, not looking at you. The east tower is Lord Malvorn's. He holds court every evening at the seventh bell. His personal guard rotates at the sixth — a window of eight minutes with the throne room unguarded on the south approach.`; },
+     next: ()=>G.flags.joined_army?'village_siege':'army_camp'},
+    {label:'Rest, heal, and prepare (if you have a potion)',
+     out: ()=>{ if(G.flags.has_potion){ removeItem('Healing Potion'); G.flags.has_potion=false; const restore=Math.min(G.maxHp,G.hp+5)-G.hp; G.hp=Math.min(G.maxHp,G.hp+5); sfx('ok'); return `You spend the evening resting. You use the healing potion over the night — by morning, old wounds are closed and you feel almost whole again. [+5 HP]`; } else { const gain=Math.min(2,G.maxHp-G.hp); G.hp+=gain; return `A night's rest does you good. Mira brings you a proper meal. By morning you feel steadier. [+${gain} HP]`; } },
+     next: ()=>G.flags.joined_army?'village_siege':'army_camp'}
+  ]
+});
+
+def('army_camp',{
+  title:'Chapter X — Commander Aldric\'s Camp',
+  bg:'army_camp', music:'battle',
+  text: ()=>`The queen's army camps in the valley east of Aldwick — ten thousand soldiers under red-and-gold banners. You navigate past sentries, guided by the royal seal on the missive.\n\nCommander Aldric is a broad man with grey temples and the kind of eyes that have seen too many friends die. He reads the letter twice. Then he looks at you.\n\n"You carried this alone through Darkwood and over Greypeak?" A long pause. "Most couriers we sent didn't make it."`,
+  choices:[
+    {label:'Deliver the message and offer to continue helping',
+     out: ()=>{ G.flags.joined_army=true; addItem('Army Token'); G.rep+=3; return `Aldric gives you a bronze token — it marks you as an official agent of the crown. "We march in four days," he says. "But Malvorn has hostages in the village of Bren. Someone needs to reach them first. Someone who doesn't look like a soldier." He looks at you pointedly. Your adventure deepens.`; },
+     next:'village_siege'},
+    {label:'Deliver the message and ask to join a squad',
+     out: ()=>{ G.flags.joined_army=true; addItem('Army Token'); G.flags.has_armor=true; addItem('Soldier\'s Armor'); G.maxHp=Math.min(14,G.maxHp+2); G.hp=Math.min(G.maxHp,G.hp+2); G.rep+=2; return `"We can use capable people." An hour later you have armor, a squad, and a rank. Private ${G.name}. It fits surprisingly well. [+2 max HP, new armor]`; },
+     next:'village_siege'},
+    {label:'Deliver the message and ask for an armed escort to the castle',
+     out: ()=>{ G.flags.has_escort=true; G.rep+=1; return `Aldric considers. "I can't spare a full company. But I'll give you six of my best — enough to fight past a gate. Get inside. Find Malvorn. We'll begin our assault on the fourth day as a distraction." Six hardened soldiers fall into step behind you.`; },
+     next:'village_siege'},
+    {label:'Ask about a reward before committing to anything else',
+     out: ()=>{ G.gold+=20; G.rep-=1; return `Aldric stares at you for a long, uncomfortable moment. Then he opens a strongbox and counts twenty gold onto the table. "There. Now — will you help us?" The gold is in your pocket. The cause is in your heart. Whether they outweigh each other is a matter of character.`; },
+     next:'village_siege'}
+  ]
+});
+
+def('village_siege',{
+  title:'Chapter XI — The Village of Bren',
+  bg:'siege', music:'battle',
+  text: ()=>`Bren is burning.\n\nMalvorn's advance troops — black-armored and brutal — have seized the village. They're holding forty civilians as leverage against the army. You count a dozen soldiers. You count the choices available to you.\n\n${G.flags.wolf_companion?`Grey crouches beside you in the undergrowth, ears flat.`:``}${G.flags.joined_army?`Your army token marks you as a crown agent. That might matter.`:``}`,
+  choices:[
+    {label:'Rally the villagers and fight together',
+     out: ()=>{ const ok=roll(0.45,[['joined_army',0.2],['has_armor',0.15],['wolf_companion',0.15]]); if(ok){ G.rep+=3; return `You move through the village fast, whispering to hostages: where to run, when to run. On your signal, chaos erupts — pitchforks, fire, the wolf scattering horses, soldiers spinning to face threats from every direction. When the dust settles, the villagers are free. Five soldiers fled. Two surrendered. Your name spreads through Bren like dawn.`; } else { G.hp-=3; sfx('hit'); return `The plan partially works. Most villagers escape. But three soldiers converge on you and a brutal skirmish leaves you wounded before you break free. [−3 HP]`; } },
+     next:'castle_gates'},
+    {label:'Create a diversion and sneak the hostages out',
+     out: ()=>{ const ok=roll(0.6,[['has_amulet',0.15],['sneaked_in',0.1]]); if(ok){ G.rep+=2; return `A burning hay cart on the far side of the village. Shouting. Confusion. In the chaos you move twenty people silently through the back fence. By the time the soldiers realize, the hostages are half a mile away. Clean. Quiet. Effective.`; } else { G.hp-=2; sfx('hit'); G.rep+=1; return `Most get out. Six are recaptured. You escape but the partial failure weighs on you. [−2 HP]`; } },
+     next:'castle_gates'},
+    {label:'Negotiate with the commander of the soldiers',
+     out: ()=>{ const ok=roll(0.35,[['rep',G.rep>4?0.2:0],['has_evidence',0.25],['gave_real_name',0.1]]); if(ok){ G.rep+=3; addItem('Defector\'s Letter'); return `The commander — a weathered man named Brix — listens to you longer than expected. You show him the evidence scroll. His face changes. "We were told the queen was dead," he says quietly. He releases the hostages and hands you a letter to his superior. "I don't burn villages. Never did."`;
+     } else { G.hp-=2; sfx('hit'); return `He listens politely and then signals his men. You barely escape. Some negotiations require leverage you don't yet have. [−2 HP]`; } },
+     next:'castle_gates'},
+    {label:'Leave Bren — the castle is what matters',
+     out: ()=>{ G.rep-=2; return `A hard choice. The greater war, you tell yourself. Perhaps you're right. Perhaps. You don't look back as Bren burns behind you. The weight of it follows you all the way to the castle.`; },
+     next:'castle_gates'}
+  ]
+});
+
+def('castle_gates',{
+  title:'Chapter XII — The Gates of Malvorn\'s Keep',
+  bg:'castle_gates', music:'castle',
+  text: ()=>`Malvorn's keep squats on a ridge above the valley — black stone quarried from a mountain that no longer exists. Two towers flank an iron portcullis. A garrison of forty guards. The army marches in three days.\n\nYou have one chance to get inside.\n\n${G.flags.knows_secret_passage?'You know about the servants\' passage through the laundry quarter.':''} ${G.flags.joined_army&&G.flags.has_escort?'Six soldiers wait behind you.':''} ${G.flags.wolf_companion?'Grey sniffs the air.':''}`,
+  choices:[
+    {label:'Use the servants\' passage (requires knowledge)',
+     out: ()=>{ if(G.flags.knows_secret_passage||G.flags.met_spy){ G.flags.inside_castle=true; return `The passage is exactly where Dort's map showed — a low door behind the laundry house, half-hidden by ivy. The lock is old. Inside: a stone corridor smelling of soap and damp. You move through the castle's veins like a rumor.`; } else { G.hp-=3; sfx('hit'); return `You look for the passage but without knowledge of its location, you search in the wrong place. A guard spots you. You fight free but take wounds. [−3 HP]`; } },
+     next:'throne_room'},
+    {label:'Bluff your way through as a visiting noble',
+     out: ()=>{ const ok=roll(0.4,[['rep',G.rep>5?0.2:0],['gave_real_name',0.1],['gave_fake_name',0.1]]); if(ok){ G.flags.inside_castle=true; return `"Lord ${G.fakeName||G.name} of the eastern reaches," you announce, bearing yourself like someone who has never once carried a water bucket. They let you through. Confidence is the sharpest weapon.`; } else { G.hp-=2; sfx('hit'); return `The captain of the gate isn't convinced. You retreat under a shower of crossbow bolts and find another way. [−2 HP]`; } },
+     next: ()=>G.flags.inside_castle?'throne_room':'castle_gates_b'},
+    {label:'Wait for nightfall and scale the wall',
+     out: ()=>{ const ok=roll(0.5,[['has_armor',G.flags.has_armor?-0.1:0],['wolf_companion',0.15]]); if(ok){ G.flags.inside_castle=true; return `Under a moonless sky, you go up hand-over-hand on old stonework. The wolf circles below as lookout, letting out a single bark when a patrol passes. You drop into a courtyard and press into shadow. Inside.`; } else { G.hp-=3; sfx('hit'); return `You make it halfway up before your grip fails. The fall onto the moat bank knocks the wind from you. You survive but need another approach. [−3 HP]`; } },
+     next: ()=>G.flags.inside_castle?'throne_room':'castle_gates_b'},
+    {label:'Storm the gate openly (requires army backup)',
+     out: ()=>{ if(G.flags.has_escort||G.flags.joined_army){ G.flags.inside_castle=true; G.rep+=2; return `Your six soldiers hit the gate hard and fast. The fight is fierce and short — the gate falls, the portcullis splinters, and you charge through in the chaos. Three soldiers take wounds but all survive. The way is open.`; } else { G.hp-=5; sfx('hit'); if(G.hp<=0){ G.pendingDeadTxt=`Forty trained guards against one determined peasant. The mathematics were always against you.`; return 'Fatal wounds. The garrison is too many.'; } return `Forty against one. You make an absolutely heroic and extremely unwise charge. You're through — somehow — but bleeding from four places. [−5 HP]`; } },
+     next: ()=>G.hp<=0?'__dead__':'throne_room'}
+  ]
+});
+
+def('castle_gates_b',{
+  title:'Chapter XII — Second Approach',
+  bg:'castle_gates', music:'castle',
+  text: ()=>`Your first attempt failed. The castle stands. But you're still alive, and where there's life, there's another way.\n\nYou regroup in shadow. Think. What resources do you still have?`,
+  choices:[
+    {label:'Find the servants\' passage now (search carefully)',
+     out: ()=>{ G.flags.inside_castle=true; return `This time you search methodically — every wall, every outbuilding. It takes two hours. But you find it: the laundry door, the ivy, the old lock. Inside.`; },
+     next:'throne_room'},
+    {label:'Steal a garrison uniform',
+     out: ()=>{ const ok=roll(0.6); if(ok){ G.flags.inside_castle=true; return `An unguarded guardhouse on the outer ring. A spare uniform, slightly too large. You walk in through the front gate saluting nobody in particular. It works.`; } else { G.hp-=2; sfx('hit'); return `The fit is wrong and someone notices. Another fight, another retreat. [−2 HP]`; } },
+     next: ()=>G.flags.inside_castle?'throne_room':'castle_gates_b'},
+    {label:'Send the wolf as a distraction',
+     out: ()=>{ if(G.flags.wolf_companion){ G.flags.inside_castle=true; G.flags.wolf_distracted=true; return `Grey streaks past the gate, drawing six guards in pursuit. In the chaos, you slip through. The wolf loops back and finds you by smell twenty minutes later in the courtyard. Good dog.`; } else { return `Without a wolf, this plan has a rather significant gap in it.`; } },
+     next: ()=>G.flags.wolf_companion?'throne_room':'castle_gates_b'},
+    {label:'Wait for the army assault (3 days)',
+     out: ()=>{ G.flags.inside_castle=true; G.flags.army_assault=true; G.rep+=2; return `You wait. On the third dawn, drums thunder across the valley — Aldric's army hits the east gate. In the chaos of the assault you slip through a damaged section of wall. War is terrible. But it opened a door.`; },
+     next:'throne_room'}
+  ]
+});
+
+def('throne_room',{
+  title:'Chapter XIII — The Throne of Lord Malvorn',
+  bg:'throne_room', music:'castle',
+  text: ()=>`The throne room of Malvorn's keep is a cathedral of intimidation — black columns, bone-white torchlight, and at the far end, Lord Malvorn himself.\n\nHe is older than portraits suggest. Lean. Still. He watches you enter without surprise. His personal sword rests across his knee.\n\n"${G.name} of Millhaven," he says softly. He knows your name. "The peasant who walked all this way." He almost seems pleased.\n\n"Tell me why I shouldn't kill you where you stand."`,
+  choices:[
+    {label:'Challenge him to single combat — for the kingdom',
+     out: ()=>{ const ok=roll(0.35,[['has_dagger',0.2],['has_armor',0.2],['wolf_companion',0.2],['bear_scared',0.05]]); if(ok){ G.flags.malvorn_defeated=true; sfx('ok'); return `"Then fight me yourself," you say. "No guards. No tricks." Something in his eyes shifts — the boredom of a man who hasn't been challenged in years. He stands. The fight is the hardest of your life. But you are everything he forgot to be: desperate, righteous, unafraid. He falls. The sword clatters on black stone.`; } else { G.hp-=5; sfx('hit'); if(G.hp<=0){ G.pendingDeadTxt=`He was trained in three fighting schools before you were born. A brave choice. Nonetheless.`; return 'He is significantly better at this than you.'; } G.hp=Math.max(1,G.hp); return `He defeats you — but stops short of killing. "Not yet," he says. "I want you to understand what you failed to stop." You lie wounded but breathing. [−5 HP, but alive]`; } },
+     next: ()=>G.flags.malvorn_defeated?'victory': 'throne_room_b'},
+    {label:'Expose his conspiracy with the evidence',
+     out: ()=>{ if(G.flags.has_evidence||G.flags.has_amulet){ G.flags.malvorn_defeated=true; sfx('ok'); return `You produce the scroll — the contract, his seal, the dates. Or you hold up the amulet, which projects the memories of Valdorn Keep for every guard in the room to witness. The soldiers assigned to his personal guard look at each other. Then at him. Then they step away. Malvorn stands alone. Without his guard, without his power, he is merely a man who made terrible choices.`; } else { return `"Evidence?" He smiles. "Bring it." You have nothing concrete to show. The bluff fails. He signals his guards.`; } },
+     next: ()=>G.flags.malvorn_defeated?'victory':'throne_room_b'},
+    {label:'Appeal to his conscience and offer mercy',
+     out: ()=>{ const ok=roll(0.25,[['rep',G.rep>6?0.25:0],['has_evidence',0.15],['met_agent',0.1]]); if(ok){ G.flags.malvorn_defeated=true; sfx('ok'); return `You speak. Not of armies or swords but of the villages he burned, the families he scattered, the kingdom he swore to serve. Something behind his eyes breaks — not suddenly, but like ice in spring. He is not evil, you realize. He is a man who chose badly and could not stop. He drops the sword. "Enough," he says quietly. "Enough."`; } else { G.hp-=3; sfx('hit'); if(G.hp<=0){G.pendingDeadTxt=`Some men are beyond conscience. He was one of them.`; return 'He is unmoved. His sword is not.';} return `He listens. He does not care. A guard's blow sends you to your knees. [−3 HP]`; } },
+     next: ()=>G.flags.malvorn_defeated?'victory':'throne_room_b'},
+    {label:'Unleash the wolf and charge together',
+     out: ()=>{ if(G.flags.wolf_companion){ G.flags.malvorn_defeated=true; sfx('ok'); return `Grey launches at the guards. You launch at Malvorn. It is not a duel — it is a storm. You bring the full chaos of a long journey, every wound, every mile, every choice to this moment. When it ends, Malvorn kneels with Grey's jaws around his wrist. He is alive. Barely. But he is yours.`; } else { G.hp-=3; sfx('hit'); if(G.hp<=0){G.pendingDeadTxt=`Without the wolf, the guards overwhelmed you.`; return 'Guards close in from all sides.';} return `Without the wolf you charge alone into guards. They are ready. You are not. [−3 HP]`; } },
+     next: ()=>G.flags.malvorn_defeated?'victory':'throne_room_b'}
+  ]
+});
+
+def('throne_room_b',{
+  title:'Chapter XIII — Last Stand',
+  bg:'throne_room', music:'battle',
+  text: ()=>`You are wounded. Malvorn watches you from his throne with measured patience. His guards have you surrounded — but they haven't struck the killing blow yet. He wants something.\n\n"You're impressive," he says. "For a peasant. Join me. ${G.name} of Millhaven becomes Lord ${G.name}. You'd never carry water again."\n\nThis is your final chance.`,
+  choices:[
+    {label:'Refuse and fight your way out',
+     out: ()=>{ const ok=roll(0.4,[['has_dagger',0.2],['wolf_companion',0.25],['has_armor',0.15]]); if(ok){ G.flags.malvorn_defeated=true; sfx('ok'); return `"No." The word is simple. The fight that follows is not. But something in you that started as a peasant carrying water has become something harder. You and the wolf and sheer stubborn will bring Malvorn to his knees.`; } else { G.hp=0; sfx('death'); G.pendingDeadTxt=`You chose honor over survival. That is not nothing. But the kingdom needed you to survive.`; return 'You fall.'; } },
+     next: ()=>G.flags.malvorn_defeated?'victory':'__dead__'},
+    {label:'Use everything: evidence, amulet, words',
+     out: ()=>{ G.flags.malvorn_defeated=true; sfx('ok'); return `You reach into every resource: the scroll, the amulet, words you've collected from a hundred strangers on a hundred roads. Mira's intelligence. Dort's map. The agent's report. Brix the defector's letter. Every person who helped you is in this room right now. Malvorn feels it. He cannot stand against the weight of it.`; },
+     next:'victory'},
+    {label:'Stall for time — the army is coming',
+     out: ()=>{ if(G.flags.army_assault||G.flags.joined_army){ G.flags.malvorn_defeated=true; return `"You want to talk?" you say. "Let's talk." You keep him talking — the philosophy of power, the nature of betrayal, the question of legacy — for forty minutes, until Aldric's drums reach the walls and the keep begins to shake. Malvorn looks up. And in that moment of distraction, you act.`; } else { G.hp-=3; sfx('hit'); if(G.hp<=0){G.pendingDeadTxt=`There was no army coming. Stalling only delayed the inevitable.`; return 'There is no rescue coming.';} return `You stall. But no army comes. His patience runs out. [−3 HP]`; } },
+     next: ()=>G.flags.malvorn_defeated?'victory':'__dead__'},
+    {label:'Accept his offer and betray the queen',
+     out: ()=>{ G.pendingDeadTxt=`You said yes. You became Lord ${G.name}. You lived in comfort and died in disgrace. The kingdom fell. The historians do not use your name.`; sfx('death'); return 'You choose wrong. This is the worst ending.'; },
+     next:'__dead__'}
+  ]
+});
+
+def('victory',{
+  title:'Epilogue — A Knight of Valdoria',
+  bg:'victory', music:'victory',
+  text: ()=>`Lord Malvorn is in chains. The castle is secured. Commander Aldric rides in through the main gate three hours later and clasps your hand like a man welcoming back someone he thought was dead.\n\nQueen Elara arrives the following dawn — younger than you expected, with sharp eyes that miss nothing.\n\nShe has heard everything. The wolf. The troll. The mountain. The ruins. The evidence. The choice you made at the end.\n\nShe asks your name. Your real name.\n\nYou give it.`,
+  choices:[
+    {label:'Kneel before the queen',
+     out: ()=>{ sfx('fanfare'); return `"${G.name} of Millhaven," Queen Elara says. Her voice carries to every soldier in the yard. "You walked into darkness carrying a message, and you walked out carrying the kingdom. I have no greater honor to offer than this."\n\nThe flat of her sword touches your left shoulder. Then your right.\n\n"Rise, Sir ${G.name}."`; },
+     next:'__win__'},
+    {label:'Ask to share the honor with those who helped',
+     out: ()=>{ sfx('fanfare'); G.rep+=5; return `"There were others," you say. "Dort who drew a map. Mira who kept her ears open. Sable who survived. Brix who chose his conscience." The queen nods slowly. She makes three extra appointments that day. But the sword still touches your shoulders.\n\n"Rise, Sir ${G.name}. You have learned what nobility actually means."`; },
+     next:'__win__'},
+    {label:'Ask about Grey — can the wolf be honored too',
+     out: ()=>{ sfx('fanfare'); return `The queen stares at the wolf. The wolf stares at the queen. Then — impossibly — Grey sits and puts one paw forward in something that looks almost like a bow. The court erupts in delighted laughter.\n\n"The wolf keeps his freedom," the queen declares. "As all loyal companions should." Then the sword on your shoulders. "Rise, Sir ${G.name}."`; },
+     next:'__win__'},
+    {label:'Accept the honor with quiet dignity',
+     out: ()=>{ sfx('fanfare'); return `You say nothing. Words feel insufficient. You kneel. The sword touches your shoulders — the cold weight of responsibility, of expectation, of a life permanently changed.\n\n"Rise, Sir ${G.name} of Millhaven. First commoner to receive this honor in three hundred years. May it be the last time that distinction is remarkable."`; },
+     next:'__win__'}
+  ]
+});
+
+// ============================================================
+//  GAME ENGINE
+// ============================================================
+let pendingNext = null;
+
+function startGame(){
+  const inp = document.getElementById('inp-name');
+  const nm = inp.value.trim();
+  const fk = document.getElementById('inp-fake').value.trim();
+  if(!nm){
+    inp.style.borderColor='#ff4444';
+    inp.placeholder='You must enter a name!';
+    inp.focus();
+    setTimeout(()=>{ inp.style.borderColor='#555'; inp.placeholder='Enter your name'; }, 1500);
+    return;
+  }
+  G.name = nm; G.fakeName = fk;
+  document.getElementById('title-scr').style.display='none';
+  getAudio();
+  loadScene('village_dawn');
+}
+
+function loadScene(id){
+  if(id==='__dead__'){ showDeath(); return; }
+  if(id==='__win__'){ showVictory(); return; }
+  const scene = SCENES[id];
+  if(!scene){ console.error('Missing scene:', id); return; }
+  G.scene = id;
+  currentBg = scene.bg || 'village';
+  drawCurrentBg();
+  playMusic(scene.music || 'village');
+  document.getElementById('scene-title-txt').textContent = scene.title || '';
+  const txt = typeof scene.text === 'function' ? scene.text() : scene.text;
+  document.getElementById('story-txt').textContent = txt;
+  const choiceEls = [0,1,2,3].map(i => document.getElementById('c'+i));
+  scene.choices.forEach((ch, i) => {
+    const el = choiceEls[i];
+    const keys = ['A','B','C','D'];
+    const label = typeof ch.label === 'function' ? ch.label() : ch.label;
+    el.innerHTML = `<span class="ck">[${keys[i]}]</span>${label}`;
+    el.disabled = false;
+    el.onclick = () => choiceMade(i);
+  });
+  updateStatus();
+  updateInv();
+  const narrative = document.getElementById('narrative');
+  narrative.scrollTop = 0;
+}
+
+function choiceMade(i){
+  const scene = SCENES[G.scene];
+  const ch = scene.choices[i];
+  // Disable all choices
+  [0,1,2,3].forEach(j => document.getElementById('c'+j).disabled = true);
+  // Run effect
+  if(ch.eff) ch.eff();
+  // Get outcome text
+  const outTxt = typeof ch.out === 'function' ? ch.out() : (ch.out || '');
+  // Get next scene
+  let next;
+  if(G.pendingDeadTxt){ next = '__dead__'; }
+  else { next = typeof ch.next === 'function' ? ch.next() : ch.next; }
+  pendingNext = next;
+  // Show outcome
+  showOutcome(outTxt, next);
+  updateStatus(); updateInv();
+}
+
+function showOutcome(txt, next){
+  document.getElementById('out-txt').textContent = txt;
+  const isDead = next === '__dead__' || G.hp <= 0;
+  const contBtn = document.getElementById('out-cont-btn');
+  const deadBtn = document.getElementById('out-dead-btn');
+  if(isDead){
+    contBtn.style.display='none';
+    deadBtn.style.display='block';
+  } else {
+    contBtn.style.display='block';
+    deadBtn.style.display='none';
+  }
+  document.getElementById('out-over').classList.add('show');
+}
+
+function continueGame(){
+  document.getElementById('out-over').classList.remove('show');
+  if(pendingNext) loadScene(pendingNext);
+  pendingNext = null;
+}
+
+function triggerDeath(){
+  document.getElementById('out-over').classList.remove('show');
+  showDeath();
+}
+
+function showDeath(){
+  sfx('death'); stopMusic();
+  const deadTxt = G.pendingDeadTxt || 'Your journey ends here.';
+  G.pendingDeadTxt = '';
+  document.getElementById('dead-txt').textContent = deadTxt;
+  document.getElementById('dead-stat').textContent =
+    `${G.name} — Gold: ${G.gold} — Items: ${G.inv.join(', ')||'none'} — Reached: Chapter ${G.chapter}`;
+  document.getElementById('dead-scr').classList.add('show');
+}
+
+function showVictory(){
+  stopMusic(); playMusic('victory');
+  const sub = `Sir ${G.name} of Millhaven${G.flags.wolf_companion?', and Grey the Wolf':''} — Knighted by Queen Elara`;
+  document.getElementById('win-sub').textContent = sub;
+  document.getElementById('win-txt').textContent =
+    `You began as a peasant with ${G.gold > 0 ? G.gold+' gold' : 'little gold'} and a stubborn heart.\n` +
+    `You crossed Darkwood, survived Greypeak, navigated Aldwick, and faced Lord Malvorn.\n` +
+    `You carried a dead man's message to the people who needed it.\n\n` +
+    `${G.flags.wolf_companion?'Grey walks beside you as you leave the throne room. The wolf who chose you in the dark.':''}\n` +
+    `${G.flags.has_evidence?'The evidence scroll is placed before the noble council. Justice will be done properly.':''}\n\n` +
+    `The kingdom endures. And it knows your name.\n\nSir ${G.name}.`;
+  document.getElementById('win-scr').classList.add('show');
+  currentBg = 'victory'; drawCurrentBg();
+}
+
+function updateStatus(){
+  document.getElementById('s-name').textContent =
+    G.flags.gave_fake_name && G.fakeName ? `"${G.fakeName}" (${G.name})` : G.name;
+  const hearts = '♥'.repeat(Math.max(0,G.hp)) + '♡'.repeat(Math.max(0,G.maxHp-G.hp));
+  document.getElementById('s-hp').textContent = hearts;
+  document.getElementById('s-gold').textContent = `⚙ ${G.gold}g`;
+  const chapterMap = {
+    village_dawn:'Chapter I', forest_road:'Chapter II', old_bridge:'Chapter III',
+    merchant_road:'Chapter IV', mountain_path:'Chapter V', dark_ruins:'Chapter VI',
+    city_gates:'Chapter VII', city_market:'Chapter VIII', tavern:'Chapter IX',
+    army_camp:'Chapter X', village_siege:'Chapter XI', castle_gates:'Chapter XII',
+    castle_gates_b:'Chapter XII', throne_room:'Chapter XIII', throne_room_b:'Chapter XIII',
+    victory:'Epilogue'
+  };
+  document.getElementById('s-chapter').textContent = chapterMap[G.scene]||'';
+}
+
+function updateInv(){
+  const el = document.getElementById('inv-items');
+  if(G.inv.length===0){ el.innerHTML='<span style="color:#333">empty</span>'; return; }
+  el.innerHTML = G.inv.map(i=>`<span class="inv-i">${i}</span>`).join(' ');
+}
+
+// ============================================================
+//  KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', e => {
+  const map = {a:0,b:1,c:2,d:3,'1':0,'2':1,'3':2,'4':3};
+  const i = map[e.key.toLowerCase()];
+  if(i !== undefined){
+    const btn = document.getElementById('c'+i);
+    if(btn && !btn.disabled) btn.click();
+  }
+  if(e.key==='Enter'){
+    const cont = document.getElementById('out-cont-btn');
+    if(cont && document.getElementById('out-over').classList.contains('show') && cont.style.display!=='none') cont.click();
+  }
+});
+
+// ============================================================
+//  INIT
+// ============================================================
+drawTitleScreen();
+// animate title canvas
+setInterval(()=>{
+  drawTitleScreen();
+  // sparkles on title
+  const tc=document.getElementById('title-canvas');
+  const tx=tc.getContext('2d');
+  if(Math.random()>0.7){
+    tx.fillStyle='#ffff8888';
+    tx.fillRect(Math.random()*256|0,Math.random()*93|0,2,2);
+  }
+},300);
+</script>
+</body>
+</html>

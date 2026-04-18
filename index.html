@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE ARCADE - Select Your Game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stars"></div>
+
+<header>
+  <div class="crown">&#9816;</div>
+  <h1>THE ARCADE</h1>
+  <p class="tagline">SELECT YOUR ADVENTURE</p>
+</header>
+
+<main>
+  <a class="game-card card-party" href="partygame/index.html" aria-label="Play Zeldafest">
+    <div class="thumb" aria-hidden="true">
+      <canvas class="thumb-canvas" width="320" height="200" data-thumb="party"></canvas>
+    </div>
+    <div class="info">
+      <h2>ZELDAFEST</h2>
+      <p class="sub">Oktoberfest Party Game</p>
+      <p class="desc">A Mario Party-style drinking board game. Roll dice, steal beers, and mash your friends in 10 Oktoberfest mini-games.</p>
+      <ul class="meta">
+        <li>2&ndash;4 Players</li>
+        <li>Local Multiplayer</li>
+        <li>Controller: Keyboard</li>
+      </ul>
+      <span class="play">&#9654; PLAY</span>
+    </div>
+  </a>
+
+  <a class="game-card card-knight" href="stollesspel/index.html" aria-label="Play From Peasant to Knight">
+    <div class="thumb" aria-hidden="true">
+      <canvas class="thumb-canvas" width="320" height="200" data-thumb="knight"></canvas>
+    </div>
+    <div class="info">
+      <h2>PEASANT TO KNIGHT</h2>
+      <p class="sub">A Solo D&amp;D Adventure</p>
+      <p class="desc">A dark choose-your-own-adventure. Branching paths, hidden deaths, and the long road from mud to glory. Will you survive the crown?</p>
+      <ul class="meta">
+        <li>1 Player</li>
+        <li>Single-session RPG</li>
+        <li>Controller: Mouse</li>
+      </ul>
+      <span class="play">&#9654; PLAY</span>
+    </div>
+  </a>
+</main>
+
+<footer>
+  <p>&bull; Made with &lt;canvas&gt; and no dependencies &bull;</p>
+  <p class="small">Click a card to play. In-game, click <strong>&larr; ARCADE</strong> in the top-left to return here.</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

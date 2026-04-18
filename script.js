@@ -1,0 +1,341 @@
+// ============================================================
+// THE ARCADE - landing page script
+// Draws pixel-art thumbnails for each game card on <canvas>.
+// ============================================================
+
+(() => {
+  const thumbs = document.querySelectorAll('.thumb-canvas');
+  thumbs.forEach(c => {
+    const kind = c.dataset.thumb;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    if (kind === 'party') drawPartyThumb(ctx, c.width, c.height);
+    else if (kind === 'knight') drawKnightThumb(ctx, c.width, c.height);
+  });
+
+  // Gently animate both thumbnails so the page feels alive
+  let t = 0;
+  function tick() {
+    t++;
+    thumbs.forEach(c => {
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      if (c.dataset.thumb === 'party') drawPartyThumb(ctx, c.width, c.height, t);
+      else drawKnightThumb(ctx, c.width, c.height, t);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // ==========================================================
+  // Zeldafest — Oktoberfest thumbnail
+  //   Sunset sky, grass, striped tent, stein + pretzel, pawns
+  // ==========================================================
+  function drawPartyThumb(ctx, W, H, t = 0) {
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.7);
+    sky.addColorStop(0, '#5a2a3a');
+    sky.addColorStop(0.5, '#c4643a');
+    sky.addColorStop(1, '#e4b040');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H * 0.7);
+
+    // Sun
+    const sx = W * 0.75, sy = H * 0.35 + Math.sin(t * 0.02) * 1.5;
+    ctx.fillStyle = '#ffe4a4';
+    for (let r = 16; r > 0; r -= 2) {
+      ctx.globalAlpha = 0.18;
+      ctx.beginPath(); ctx.arc(sx, sy, r + 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffe4a4';
+    ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+
+    // Distant hills
+    ctx.fillStyle = '#3a5a2a';
+    for (let i = 0; i < 4; i++) {
+      const hx = i * 90 - 20, hy = H * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(hx, H * 0.7);
+      ctx.quadraticCurveTo(hx + 45, hy, hx + 90, H * 0.7);
+      ctx.fill();
+    }
+
+    // Grass foreground
+    ctx.fillStyle = '#4a8a3a';
+    ctx.fillRect(0, H * 0.7, W, H * 0.3);
+    ctx.fillStyle = '#3a7a2a';
+    for (let x = 0; x < W; x += 6) {
+      if ((x + Math.floor(t * 0.05)) % 24 < 12) ctx.fillRect(x, H * 0.7 + 4, 3, 3);
+    }
+
+    // Striped tent (center-left)
+    const tx = 40, ty = 60, tw = 110, th = 70;
+    // Roof
+    ctx.fillStyle = '#d42020';
+    ctx.beginPath();
+    ctx.moveTo(tx - 10, ty + 20);
+    ctx.lineTo(tx + tw + 10, ty + 20);
+    ctx.lineTo(tx + tw - 5, ty);
+    ctx.lineTo(tx + 5, ty);
+    ctx.closePath();
+    ctx.fill();
+    // Stripes body
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#d42020' : '#f4f4f4';
+      ctx.fillRect(tx + i * (tw / 6), ty + 20, tw / 6, th - 20);
+    }
+    // Door arch
+    ctx.fillStyle = '#2a1810';
+    ctx.fillRect(tx + tw / 2 - 12, ty + 35, 24, 35);
+    // Flag
+    ctx.fillStyle = '#2020e4';
+    ctx.fillRect(tx + tw / 2 - 1, ty - 18, 2, 20);
+    const flagX = tx + tw / 2 + 1 + Math.sin(t * 0.1) * 1;
+    ctx.fillStyle = '#e4b040';
+    ctx.fillRect(flagX, ty - 15, 10, 6);
+
+    // Banner
+    ctx.fillStyle = '#8b4513';
+    ctx.fillRect(0, 14, W, 16);
+    ctx.fillStyle = '#e4b040';
+    ctx.fillRect(0, 16, W, 2);
+    ctx.fillRect(0, 26, W, 2);
+    ctx.fillStyle = '#ffe4a4';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('OKTOBERFEST', W / 2, 22);
+
+    // Pretzel (right)
+    drawPretzel(ctx, 220, 110, 1.4);
+
+    // Big stein with foam (left of pretzel)
+    drawStein(ctx, 178, 140, 2.2, t);
+
+    // Tiny player pawns hopping
+    drawPawn(ctx, 60, 170 + (Math.sin(t * 0.12) > 0 ? -2 : 0), '#4a8a3a');
+    drawPawn(ctx, 90, 170 + (Math.sin(t * 0.12 + 1) > 0 ? -2 : 0), '#c42030');
+    drawPawn(ctx, 270, 170 + (Math.sin(t * 0.12 + 2) > 0 ? -2 : 0), '#3060c4');
+    drawPawn(ctx, 300, 170 + (Math.sin(t * 0.12 + 3) > 0 ? -2 : 0), '#8a40a0');
+  }
+
+  function drawPretzel(ctx, cx, cy, scale) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#8b4513';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-6, 0, 10, Math.PI * 0.2, Math.PI * 1.8, false);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(6, 0, 10, Math.PI * 1.2, Math.PI * 0.8, true);
+    ctx.stroke();
+    ctx.strokeStyle = '#a0661a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-6, 0, 10, Math.PI * 0.2, Math.PI * 1.8, false);
+    ctx.stroke();
+    // Salt speckles
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(-10 + i * 3, -7 + (i % 2) * 2, 1.5, 1.5);
+    }
+    ctx.restore();
+  }
+
+  function drawStein(ctx, cx, cy, scale, t) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    // Handle
+    ctx.strokeStyle = '#c4c4c4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(10, 0, 7, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.stroke();
+    // Mug body
+    ctx.fillStyle = '#e4e4e4';
+    ctx.fillRect(-10, -12, 20, 26);
+    ctx.fillStyle = '#c4c4c4';
+    ctx.fillRect(-10, -12, 2, 26);
+    ctx.fillRect(8, -12, 2, 26);
+    // Beer
+    ctx.fillStyle = '#e4b040';
+    ctx.fillRect(-8, -6, 16, 18);
+    // Foam
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-10, -12, 20, 6);
+    for (let i = 0; i < 4; i++) {
+      const bx = -8 + i * 5;
+      const by = -14 + Math.sin(t * 0.1 + i) * 1;
+      ctx.fillRect(bx, by, 4, 3);
+    }
+    // Bubble
+    ctx.fillStyle = '#ffe4a4';
+    ctx.fillRect(-4, 2, 2, 2);
+    ctx.fillRect(4, 6, 2, 2);
+    ctx.restore();
+  }
+
+  function drawPawn(ctx, x, y, color) {
+    // tiny chibi character, 12x16
+    // Head
+    ctx.fillStyle = '#f4c48a';
+    ctx.fillRect(x - 4, y - 10, 8, 8);
+    // Hair/cap
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 5, y - 12, 10, 4);
+    ctx.fillRect(x - 5, y - 10, 2, 2);
+    ctx.fillRect(x + 3, y - 10, 2, 2);
+    // Eyes
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x - 2, y - 6, 1, 1);
+    ctx.fillRect(x + 1, y - 6, 1, 1);
+    // Body
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 4, y - 2, 8, 6);
+    // Legs
+    ctx.fillStyle = '#552020';
+    ctx.fillRect(x - 3, y + 4, 2, 3);
+    ctx.fillRect(x + 1, y + 4, 2, 3);
+  }
+
+  // ==========================================================
+  // Peasant to Knight — dark medieval RPG thumbnail
+  //   Moonlit castle silhouette, lone figure, starry night
+  // ==========================================================
+  function drawKnightThumb(ctx, W, H, t = 0) {
+    // Night sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#050518');
+    sky.addColorStop(0.6, '#0a1030');
+    sky.addColorStop(1, '#1a1a2a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Stars
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 50; i++) {
+      const sx = (i * 37 + Math.floor(t * 0.05)) % W;
+      const sy = (i * 23) % (H * 0.55);
+      const twinkle = (Math.sin(t * 0.1 + i) + 1) * 0.5;
+      ctx.globalAlpha = 0.3 + twinkle * 0.7;
+      ctx.fillRect(sx, sy, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    // Moon
+    const mx = W * 0.18, my = H * 0.25;
+    ctx.fillStyle = '#ffeeaa';
+    for (let r = 18; r > 0; r -= 3) {
+      ctx.globalAlpha = 0.12;
+      ctx.beginPath(); ctx.arc(mx, my, r + 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(mx, my, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ccaa88';
+    ctx.fillRect(mx - 4, my - 3, 3, 3);
+    ctx.fillRect(mx + 3, my + 2, 2, 2);
+
+    // Distant mountains
+    ctx.fillStyle = '#0a0820';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.72);
+    for (let x = 0; x <= W; x += 30) {
+      const peak = H * 0.55 + Math.sin(x * 0.05) * 18;
+      ctx.lineTo(x, peak);
+    }
+    ctx.lineTo(W, H * 0.72);
+    ctx.closePath();
+    ctx.fill();
+
+    // Castle silhouette (right side)
+    const cx = W * 0.65, cy = H * 0.55;
+    ctx.fillStyle = '#000';
+    // Main keep
+    ctx.fillRect(cx, cy, 80, 50);
+    // Battlements on keep
+    for (let i = 0; i < 8; i++) {
+      ctx.fillRect(cx + i * 10, cy - 4, 6, 4);
+    }
+    // Left tower
+    ctx.fillRect(cx - 14, cy - 10, 18, 60);
+    for (let i = 0; i < 2; i++) ctx.fillRect(cx - 14 + i * 10, cy - 14, 6, 4);
+    // Right tower (taller)
+    ctx.fillRect(cx + 70, cy - 22, 20, 72);
+    for (let i = 0; i < 2; i++) ctx.fillRect(cx + 70 + i * 11, cy - 26, 7, 4);
+    // Tower roof spires
+    ctx.beginPath();
+    ctx.moveTo(cx - 16, cy - 14);
+    ctx.lineTo(cx - 5, cy - 26);
+    ctx.lineTo(cx + 6, cy - 14);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + 68, cy - 26);
+    ctx.lineTo(cx + 80, cy - 40);
+    ctx.lineTo(cx + 92, cy - 26);
+    ctx.closePath(); ctx.fill();
+    // Windows (flickering)
+    ctx.fillStyle = Math.sin(t * 0.15) > 0 ? '#ffaa33' : '#cc7722';
+    ctx.fillRect(cx + 20, cy + 18, 4, 6);
+    ctx.fillRect(cx + 40, cy + 18, 4, 6);
+    ctx.fillRect(cx - 9, cy + 10, 3, 6);
+    ctx.fillRect(cx + 77, cy - 5, 4, 7);
+
+    // Ground
+    ctx.fillStyle = '#0a0a16';
+    ctx.fillRect(0, H * 0.72, W, H * 0.28);
+    // Faint path
+    ctx.fillStyle = '#1a1a28';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.2, H);
+    ctx.lineTo(cx + 20, H * 0.75);
+    ctx.lineTo(cx + 30, H * 0.75);
+    ctx.lineTo(W * 0.28, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Knight silhouette (foreground left) - hooded figure with sword
+    const fx = 55, fy = H * 0.78;
+    // Cloak body
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.moveTo(fx - 14, fy + 30);
+    ctx.lineTo(fx - 8, fy);
+    ctx.lineTo(fx + 8, fy);
+    ctx.lineTo(fx + 14, fy + 30);
+    ctx.closePath();
+    ctx.fill();
+    // Hood
+    ctx.fillRect(fx - 7, fy - 14, 14, 12);
+    ctx.beginPath();
+    ctx.moveTo(fx - 9, fy - 2);
+    ctx.lineTo(fx, fy - 18);
+    ctx.lineTo(fx + 9, fy - 2);
+    ctx.closePath();
+    ctx.fill();
+    // Face shadow (gleam of eyes)
+    ctx.fillStyle = '#cc2222';
+    ctx.fillRect(fx - 3, fy - 8, 2, 1);
+    ctx.fillRect(fx + 1, fy - 8, 2, 1);
+    // Sword at side
+    ctx.fillStyle = '#445566';
+    ctx.fillRect(fx + 12, fy + 2, 2, 22);
+    ctx.fillStyle = '#998866';
+    ctx.fillRect(fx + 11, fy, 4, 3);
+
+    // Title banner
+    ctx.fillStyle = '#080818';
+    ctx.fillRect(0, H - 22, W, 22);
+    ctx.fillStyle = '#334477';
+    ctx.fillRect(0, H - 22, W, 1);
+    ctx.fillStyle = '#aaccff';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('A CHOICE-DRIVEN RPG', W / 2, H - 11);
+  }
+})();
