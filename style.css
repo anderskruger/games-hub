@@ -138,6 +138,15 @@ main {
 .card-knight .play { background: #334477; color: #ddeeff; }
 .card-knight:hover .play { background: #7788cc; color: #fff; }
 
+.card-forest {
+  background: linear-gradient(180deg, #0d1a0d 0%, #06100a 100%);
+  border-color: #2d5a1b;
+}
+.card-forest:hover { border-color: #8ac070; }
+.card-forest h2 { color: #b8d8a0; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 3px; }
+.card-forest .play { background: #2d5a1b; color: #d8eec0; }
+.card-forest:hover .play { background: #5a9a3a; color: #fff; }
+
 /* Card info */
 .info {
   padding: 20px 22px 22px;

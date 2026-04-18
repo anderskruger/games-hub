@@ -1,9 +1,10 @@
 # The Arcade
 
-A static landing page that hosts two self-contained browser games:
+A static landing page that hosts three self-contained browser games:
 
 - **Zeldafest** — an Oktoberfest-themed Mario Party-style drinking board game (2–4 players, local multiplayer).
 - **From Peasant to Knight** — a dark, single-player choose-your-own-adventure RPG.
+- **Forest Guardian** — an ambient woodland scene with interactive trees and procedural music.
 
 Everything is pure HTML / CSS / JS — no build step, no dependencies.
 
@@ -39,7 +40,8 @@ games-hub/
 ├── style.css           # Landing page styles
 ├── script.js           # Procedural pixel-art thumbnails
 ├── partygame/          # Zeldafest (copied from C:/code/partygame)
-└── stollesspel/        # Peasant to Knight (copied from C:/code/stollesspel)
+├── stollesspel/        # Peasant to Knight (copied from C:/code/stollesspel)
+└── speldemo/           # Forest Guardian (copied from C:/code/speldemo)
 ```
 
 If you edit a game in its original location, re-copy the files into this hub to publish.

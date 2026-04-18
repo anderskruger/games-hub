@@ -11,17 +11,20 @@
     ctx.imageSmoothingEnabled = false;
     if (kind === 'party') drawPartyThumb(ctx, c.width, c.height);
     else if (kind === 'knight') drawKnightThumb(ctx, c.width, c.height);
+    else if (kind === 'forest') drawForestThumb(ctx, c.width, c.height);
   });
 
-  // Gently animate both thumbnails so the page feels alive
+  // Gently animate all thumbnails so the page feels alive
   let t = 0;
   function tick() {
     t++;
     thumbs.forEach(c => {
       const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = false;
-      if (c.dataset.thumb === 'party') drawPartyThumb(ctx, c.width, c.height, t);
-      else drawKnightThumb(ctx, c.width, c.height, t);
+      const kind = c.dataset.thumb;
+      if (kind === 'party') drawPartyThumb(ctx, c.width, c.height, t);
+      else if (kind === 'knight') drawKnightThumb(ctx, c.width, c.height, t);
+      else if (kind === 'forest') drawForestThumb(ctx, c.width, c.height, t);
     });
     requestAnimationFrame(tick);
   }
@@ -337,5 +340,143 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('A CHOICE-DRIVEN RPG', W / 2, H - 11);
+  }
+
+  // ==========================================================
+  // Forest Guardian — peaceful woodland thumbnail
+  //   Day-lit forest clearing with swaying trees, sun rays,
+  //   drifting leaves, and a flitting bird
+  // ==========================================================
+  function drawForestThumb(ctx, W, H, t = 0) {
+    // Sky to canopy gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#b8d890');
+    sky.addColorStop(0.35, '#6da855');
+    sky.addColorStop(0.75, '#2d5a2b');
+    sky.addColorStop(1, '#0d1a0d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun rays slanting through canopy (animated)
+    const rayOffset = (t * 0.3) % 40;
+    ctx.save();
+    for (let i = -2; i < 10; i++) {
+      const x = i * 40 + rayOffset;
+      ctx.fillStyle = `rgba(255, 240, 180, ${0.06 + 0.03 * Math.sin(t * 0.02 + i)})`;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 24, 0);
+      ctx.lineTo(x + 80, H);
+      ctx.lineTo(x + 56, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant haze of trees (darkest back layer)
+    ctx.fillStyle = '#1a3a1a';
+    for (let i = 0; i < 12; i++) {
+      const tx = (i * 28) % W;
+      const th = 60 + (i * 13) % 40;
+      ctx.beginPath();
+      ctx.arc(tx, H * 0.55, th, 0, Math.PI, true);
+      ctx.fill();
+    }
+
+    // Mid-ground trees (3 tall swaying ones)
+    drawTree(ctx, W * 0.18, H * 0.7, 0.9, t, '#2a4a1a', '#1a2a0a'); // oak-like
+    drawTree(ctx, W * 0.52, H * 0.75, 1.1, t + 30, '#3a5a2a', '#223318'); // pine-like
+    drawTree(ctx, W * 0.82, H * 0.7, 0.85, t + 60, '#2d5528', '#16220c'); // willow-like
+
+    // Foreground grass / forest floor
+    ctx.fillStyle = '#1a2a10';
+    ctx.fillRect(0, H * 0.82, W, H * 0.18);
+    // Ferns / blades
+    ctx.strokeStyle = '#2d5a2b';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 30; i++) {
+      const gx = (i * 11 + 5) % W;
+      const gy = H * 0.82 + (i % 4) * 3;
+      const sway = Math.sin(t * 0.05 + i) * 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy + 12);
+      ctx.lineTo(gx + sway, gy);
+      ctx.stroke();
+    }
+    // Glowing firefly / spirit dots
+    for (let i = 0; i < 6; i++) {
+      const fx = (i * 57 + t * 0.6) % W;
+      const fy = H * 0.4 + Math.sin(t * 0.04 + i * 1.3) * 20 + i * 12;
+      ctx.fillStyle = `rgba(255, 250, 180, ${0.4 + 0.4 * Math.sin(t * 0.1 + i)})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 250, 180, 0.15)`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Flitting bird
+    const bx = (t * 1.2) % (W + 40) - 20;
+    const by = H * 0.22 + Math.sin(t * 0.05) * 8;
+    const wingUp = Math.sin(t * 0.35) > 0;
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(bx, by, 3, 2);
+    // wings
+    if (wingUp) {
+      ctx.fillRect(bx - 3, by - 2, 3, 2);
+      ctx.fillRect(bx + 3, by - 2, 3, 2);
+    } else {
+      ctx.fillRect(bx - 3, by + 1, 3, 2);
+      ctx.fillRect(bx + 3, by + 1, 3, 2);
+    }
+
+    // Drifting leaves
+    for (let i = 0; i < 5; i++) {
+      const lx = ((i * 73 + t * 0.8) % (W + 30)) - 15;
+      const ly = ((i * 41 + t * 0.4) % (H * 0.7)) + 10;
+      const wob = Math.sin(t * 0.08 + i) * 2;
+      ctx.fillStyle = ['#c4b040', '#8a6b30', '#a04028', '#c4a060'][i % 4];
+      ctx.fillRect(lx + wob, ly, 3, 2);
+      ctx.fillRect(lx + wob + 1, ly - 1, 1, 1);
+    }
+
+    // Title banner
+    ctx.fillStyle = '#0a1508';
+    ctx.fillRect(0, H - 22, W, 22);
+    ctx.fillStyle = '#2d5a1b';
+    ctx.fillRect(0, H - 22, W, 1);
+    ctx.fillStyle = '#b8d8a0';
+    ctx.font = 'bold 10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('A PEACEFUL FOREST', W / 2, H - 11);
+  }
+
+  function drawTree(ctx, x, baseY, scale, t, leafColor, shadowColor) {
+    // Trunk
+    const trunkW = 10 * scale;
+    const trunkH = 50 * scale;
+    const sway = Math.sin(t * 0.03) * 2 * scale;
+    ctx.fillStyle = '#3a2818';
+    ctx.fillRect(x - trunkW / 2, baseY - trunkH, trunkW, trunkH);
+    // trunk shadow
+    ctx.fillStyle = '#2a1808';
+    ctx.fillRect(x - trunkW / 2, baseY - trunkH, 2, trunkH);
+
+    // Canopy — stack of overlapping circles
+    ctx.fillStyle = shadowColor;
+    const cxp = x + sway;
+    const canopyY = baseY - trunkH - 5;
+    const r = 28 * scale;
+    ctx.beginPath(); ctx.arc(cxp - r * 0.4, canopyY, r * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cxp + r * 0.4, canopyY, r * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cxp, canopyY - r * 0.5, r * 1.0, 0, Math.PI * 2); ctx.fill();
+    // Highlight
+    ctx.fillStyle = leafColor;
+    ctx.beginPath(); ctx.arc(cxp - r * 0.3, canopyY - 2, r * 0.75, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cxp + r * 0.3, canopyY - 2, r * 0.75, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cxp, canopyY - r * 0.55, r * 0.85, 0, Math.PI * 2); ctx.fill();
   }
 })();
