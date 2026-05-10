@@ -1,0 +1,764 @@
+/* ═══════════════════════════════════════════════════════
+   Captain Meow's Musical Voyage — Stylesheet
+   Theme: Cats · Pirates · Music · Purple · Pink
+   ═══════════════════════════════════════════════════════ */
+
+:root {
+  --purple-deep:  #1E0640;
+  --purple:       #7B2FBE;
+  --purple-mid:   #A040D8;
+  --pink:         #E040A0;
+  --pink-light:   #FF99CC;
+  --gold:         #FFD700;
+  --gold-dark:    #FFA500;
+  --ocean-top:    #0077B6;
+  --ocean-bot:    #023060;
+  --white:        #FFFFFF;
+
+  --fish-sz: clamp(76px, 20vw, 118px);
+  --captain-sz: clamp(80px, 20vw, 120px);
+  --font: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', cursive;
+}
+
+/* ── Reset ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  font-family: var(--font);
+  background: var(--purple-deep);
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: 580px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════════
+   SCREENS
+══════════════════════════════════ */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+.screen.active { display: flex; }
+
+/* ══════════════════════════════════
+   TITLE SCREEN
+══════════════════════════════════ */
+#title-screen {
+  background: linear-gradient(170deg,
+    #160330 0%,
+    #4A1280 20%,
+    #8B2FC9 45%,
+    #D040A8 68%,
+    #FF80BB 100%
+  );
+  justify-content: space-around;
+  padding: 16px 20px;
+  text-align: center;
+}
+
+.title-stars {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(28px, 7vw, 42px); /* keeps emoji notes sized */
+}
+
+.star-deco {
+  width:  clamp(28px, 7vw, 44px);
+  height: clamp(28px, 7vw, 44px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(255,215,0,0.6));
+}
+
+/* Bouncing items */
+.bounce { display: inline-block; animation: bobY 1.8s ease-in-out infinite; }
+.bounce.delay-0 { animation-delay: 0.00s; }
+.bounce.delay-1 { animation-delay: 0.22s; }
+.bounce.delay-2 { animation-delay: 0.44s; }
+.bounce.delay-3 { animation-delay: 0.66s; }
+
+.title-hero {
+  display: inline-block;
+}
+
+#title-cat {
+  width:  clamp(100px, 26vw, 150px);
+  height: clamp(100px, 26vw, 150px);
+  object-fit: contain;
+  display: block;
+  animation: catBob 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,0.45));
+}
+
+/* Banner wrapping the title text */
+.title-banner-wrap {
+  position: relative;
+  display: inline-block;
+  width: min(92%, 440px);
+}
+
+.title-banner-bg {
+  width: 100%;
+  height: 150%;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));
+}
+
+.title-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 40px;
+  padding: 6px 20px;
+}
+
+.title-text h1 {
+  font-size: clamp(18px, 5.5vw, 36px);
+  color: var(--white);
+  text-shadow: 2px 2px 0 var(--purple-deep), 0 0 18px rgba(255,255,255,0.25);
+  line-height: 1.15;
+}
+.title-text h2 {
+  font-size: clamp(18px, 5.5vw, 36px);
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--purple-deep);
+  line-height: 1.15;
+}
+
+.tagline {
+  font-size: clamp(14px, 4vw, 22px);
+  color: var(--pink-light);
+  text-shadow: 1px 1px 0 var(--purple-deep);
+}
+
+/* Language switcher */
+.lang-switcher {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang-btn {
+  background: rgba(255,255,255,0.18);
+  border: 2px solid rgba(255,255,255,0.35);
+  border-radius: 8px;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  touch-action: manipulation;
+}
+.lang-btn:active      { transform: scale(0.88); }
+.lang-btn.lang-active {
+  background: rgba(255,255,255,0.45);
+  border-color: var(--white);
+  transform: scale(1.12);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+.flag-svg {
+  width:  clamp(30px, 8vw, 40px);
+  height: auto;
+  display: block;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+}
+
+/* Compact version in game header */
+.lang-switcher.compact .lang-btn {
+  padding: 3px;
+  border-radius: 6px;
+}
+.lang-switcher.compact .lang-btn.lang-active {
+  transform: scale(1.08);
+}
+.lang-switcher.compact .flag-svg {
+  width: clamp(22px, 5.5vw, 28px);
+}
+
+/* Start button */
+.btn-start {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--purple-deep);
+  font-family: var(--font);
+  font-weight: bold;
+  font-size: clamp(18px, 5.5vw, 30px);
+  padding: clamp(14px, 3.5vw, 22px) clamp(30px, 8vw, 54px);
+  border: 4px solid var(--white);
+  border-radius: 60px;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(0,0,0,0.4), 0 0 32px rgba(255,215,0,0.35);
+  animation: pulseStar 2.2s ease-in-out infinite;
+  transition: transform 0.1s;
+}
+.btn-start:active { transform: scale(0.92); }
+
+/* Fish swimming across title */
+.title-fish-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(50px, 12vw, 70px);
+}
+
+.swim-fish {
+  height: clamp(44px, 11vw, 64px);
+  width: auto;
+  object-fit: contain;
+  display: inline-block;
+  animation: swimAcross 5.5s linear infinite;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));
+}
+.swim-fish.d1 { animation-delay: -1.85s; }
+.swim-fish.d2 { animation-delay: -3.7s; }
+
+/* ══════════════════════════════════
+   SLEEP SCREEN
+══════════════════════════════════ */
+#sleep-screen {
+  background: linear-gradient(170deg,
+    #05011A 0%,
+    #0D0535 25%,
+    #1A0A50 55%,
+    #2A1070 100%
+  );
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 3vw, 22px);
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.sleep-stars {
+  display: flex;
+  justify-content: center;
+  gap: clamp(28px, 10vw, 60px);
+}
+
+.sleep-star {
+  width: clamp(24px, 6vw, 38px);
+  height: clamp(24px, 6vw, 38px);
+  object-fit: contain;
+  opacity: 0.7;
+  filter: drop-shadow(0 0 8px rgba(255,215,0,0.5));
+}
+
+.sleep-hero {
+  position: relative;
+  display: inline-block;
+}
+
+#sleep-cat {
+  width: clamp(140px, 36vw, 210px);
+  height: clamp(140px, 36vw, 210px);
+  object-fit: contain;
+  display: block;
+  animation: sleepBreathe 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,0.55));
+}
+
+.zzz-wrap {
+  position: absolute;
+  top: 8%;
+  right: -10%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.zzz {
+  font-family: var(--font);
+  font-weight: bold;
+  color: var(--pink-light);
+  text-shadow: 0 0 8px rgba(255,153,204,0.6);
+  animation: floatZZZ 2.4s ease-in-out infinite;
+  opacity: 0;
+}
+.zzz.z1 { font-size: clamp(12px, 3vw, 18px); animation-delay: 0.0s; }
+.zzz.z2 { font-size: clamp(16px, 4vw, 24px); animation-delay: 0.8s; }
+.zzz.z3 { font-size: clamp(22px, 6vw, 34px); animation-delay: 1.6s; }
+
+.sleep-title {
+  font-size: clamp(22px, 6.5vw, 42px);
+  color: var(--gold);
+  font-weight: bold;
+  text-shadow: 2px 2px 0 var(--purple-deep), 0 0 22px rgba(255,215,0,0.3);
+}
+
+.sleep-sub {
+  font-size: clamp(14px, 4vw, 22px);
+  color: var(--pink-light);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+  max-width: 320px;
+  line-height: 1.4;
+}
+
+/* ══════════════════════════════════
+   GAME SCREEN
+══════════════════════════════════ */
+#game-screen {
+  background: linear-gradient(180deg,
+    #160330  0%,
+    #4A1280 14%,
+    #8B2FC9 30%,
+    #D040A8 44%,
+    var(--ocean-top) 44%,
+    var(--ocean-bot) 100%
+  );
+  justify-content: flex-start;
+}
+
+/* HUD header */
+#game-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px 4px;
+  flex-shrink: 0;
+}
+
+.hud-badge {
+  background: rgba(255,255,255,0.18);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 2px solid rgba(255,255,255,0.35);
+  border-radius: 28px;
+  padding: 5px 14px;
+  font-size: clamp(14px, 3.8vw, 20px);
+  color: var(--gold);
+  font-weight: bold;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.6);
+}
+
+/* Captain + bubble */
+#captain-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 16px 4px;
+  flex-shrink: 0;
+  width: 100%;
+}
+
+#captain-wrap { position: relative; flex-shrink: 0; }
+
+#captain-face {
+  width:  var(--captain-sz);
+  height: var(--captain-sz);
+  object-fit: contain;
+  display: block;
+  animation: catBob 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));
+}
+
+/* Prompt panel — replaces speech bubble */
+#prompt-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: rgba(255,255,255,0.14);
+  border: 2px solid rgba(255,255,255,0.28);
+  border-radius: 22px;
+  padding: 10px 14px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  text-align: center;
+}
+
+.prompt-label {
+  font-size: clamp(13px, 3.8vw, 20px);
+  color: var(--white);
+  font-weight: bold;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.4);
+  line-height: 1.1;
+}
+
+#prompt-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.5vw, 16px);
+}
+
+#bubble-num {
+  font-size: clamp(52px, 15vw, 88px);
+  color: var(--gold);
+  font-weight: bold;
+  line-height: 1;
+  text-shadow: 3px 3px 0 var(--purple-deep);
+}
+
+#bubble-fish-thumb {
+  width:  clamp(52px, 14vw, 80px);
+  height: clamp(52px, 14vw, 80px);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,0.35));
+}
+
+/* Paw row */
+#paw-row {
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(6px, 2vw, 12px);
+  padding: 4px 8px;
+  flex-shrink: 0;
+  min-height: 52px;
+  width: 100%;
+}
+
+.paw-dot {
+  width:  clamp(34px, 9vw, 50px);
+  height: clamp(34px, 9vw, 50px);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  border: 3px solid rgba(255,255,255,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: background 0.25s, border-color 0.25s;
+  will-change: transform;
+}
+.paw-dot.caught {
+  background: var(--gold);
+  border-color: var(--gold-dark);
+  animation: pawPop 0.38s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+.paw-dot img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));
+}
+
+/* ══════════════════════════════════
+   OCEAN / FISH ZONE
+══════════════════════════════════ */
+#ocean {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#wave-bar {
+  position: absolute;
+  top: 30%;           /* matches the gradient sky/ocean boundary */
+  left: 0; right: 0;
+  width: 110%;
+  height: 186px;
+  z-index: 2;
+  pointer-events: none;
+  animation: waveDrift 5s ease-in-out infinite;
+  overflow: hidden;
+}
+#wave-bar img {
+  width: 120%;          /* oversized so drift doesn't show gap */
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+/* Pirate ship — anchored bottom-right of ocean */
+#ship {
+  position: absolute;
+  bottom: 0;
+  right: -8px;
+  width: clamp(110px, 28vw, 180px);
+  height: auto;
+  object-fit: contain;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));
+  animation: shipRock 4s ease-in-out infinite;
+}
+
+/* ── Fish tap targets ── */
+.fish {
+  position: absolute;
+  width:  var(--fish-sz);
+  height: var(--fish-sz);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  will-change: transform;
+  z-index: 5;
+}
+.fish:active { transform: scale(0.85) !important; }
+
+.fish img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 12px rgba(0,0,0,0.35));
+  display: block;
+}
+
+/* ── Sparkle particles (JS-positioned) ── */
+.sparkle {
+  position: absolute;
+  pointer-events: none;
+  z-index: 200;
+  font-size: clamp(18px, 5vw, 26px);
+  will-change: transform, opacity;
+}
+
+/* ── Confetti pieces ── */
+.confetti {
+  position: absolute;
+  width: 10px; height: 10px;
+  border-radius: 3px;
+  pointer-events: none;
+  animation: confettiFall 1.3s ease-out forwards;
+}
+
+/* ══════════════════════════════════
+   OVERLAYS
+══════════════════════════════════ */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 0, 30, 0.58);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.overlay.show { display: flex; }
+
+.overlay-card {
+  position: relative;
+  border-radius: 30px;
+  padding: clamp(24px, 6vw, 40px) clamp(32px, 8vw, 52px);
+  padding-top: clamp(60px, 14vw, 80px);
+  text-align: center;
+  box-shadow: 0 14px 55px rgba(0,0,0,0.65);
+}
+
+.overlay-captain {
+  z-index: 3;
+  position: absolute;
+  top: clamp(-60px, -14vw, -44px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(90px, 22vw, 130px);
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,0.5));
+  animation: captainOverlayPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both 0.2s;
+}
+
+.celebrate-card {
+  background: linear-gradient(140deg, #4A1280, #C040C0);
+  border: 4px solid var(--gold);
+  animation: cardPop 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+.oops-card {
+  background: linear-gradient(140deg, #8B2FC9, #D040A8);
+  border: 4px solid rgba(255,255,255,0.6);
+  animation: cardShake 0.5s ease both;
+}
+
+.ov-icon {
+  width:  clamp(72px, 20vw, 110px);
+  height: clamp(72px, 20vw, 110px);
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 8px;
+  animation: spinIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
+}
+
+.ov-title {
+  font-size: clamp(30px, 9vw, 56px);
+  color: var(--gold);
+  font-weight: bold;
+  text-shadow: 3px 3px 0 var(--purple-deep);
+}
+
+.ov-sub {
+  font-size: clamp(15px, 4.5vw, 24px);
+  color: var(--white);
+  margin-top: 8px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+
+#confetti-area {
+  position: relative;
+  height: 56px;
+  margin-top: 10px;
+  overflow: visible;
+}
+
+/* ══════════════════════════════════
+   KEYFRAME ANIMATIONS
+══════════════════════════════════ */
+@keyframes bobY {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-14px); }
+}
+
+@keyframes catBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%       { transform: translateY(-10px) rotate(3deg); }
+}
+
+@keyframes pulseStar {
+  0%, 100% { box-shadow: 0 6px 22px rgba(0,0,0,0.4), 0 0 28px rgba(255,215,0,0.3); transform: scale(1); }
+  50%       { box-shadow: 0 6px 28px rgba(0,0,0,0.4), 0 0 52px rgba(255,215,0,0.6); transform: scale(1.05); }
+}
+
+@keyframes swimAcross {
+  from { transform: translateX(-140px); }
+  to   { transform: translateX(105vw); }
+}
+
+@keyframes waveDrift {
+  0%, 100% { transform: translateX(0); }
+  50%       { transform: translateX(-18px); }
+}
+
+@keyframes shipRock {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50%       { transform: rotate(1.5deg)  translateY(-4px); }
+}
+
+@keyframes fishFloat {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50%       { transform: translateY(-13px) rotate(5deg); }
+}
+
+@keyframes numPop {
+  0%   { transform: scale(0) rotate(-15deg); opacity: 0; }
+  65%  { transform: scale(1.3) rotate(4deg);  opacity: 1; }
+  100% { transform: scale(1) rotate(0deg);    opacity: 1; }
+}
+
+@keyframes pawPop {
+  0%   { transform: scale(0.4); }
+  70%  { transform: scale(1.35); }
+  100% { transform: scale(1.15); }
+}
+
+@keyframes cardPop {
+  0%   { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+  70%  { transform: scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg);    opacity: 1; }
+}
+
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-14px) rotate(-4deg); }
+  40%       { transform: translateX(14px)  rotate(4deg); }
+  60%       { transform: translateX(-8px)  rotate(-2deg); }
+  80%       { transform: translateX(8px)   rotate(2deg); }
+}
+
+@keyframes spinIn {
+  0%   { transform: scale(0.3) rotate(-180deg); opacity: 0; }
+  100% { transform: scale(1)   rotate(0deg);    opacity: 1; }
+}
+
+@keyframes captainOverlayPop {
+  0%   { transform: translateX(-50%) scale(0.2) translateY(30px); opacity: 0; }
+  100% { transform: translateX(-50%) scale(1)   translateY(0);    opacity: 1; }
+}
+
+@keyframes chestOpen {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.4) rotate(-8deg); }
+  60%  { transform: scale(0.9) rotate(4deg); }
+  100% { transform: scale(1)   rotate(0deg); }
+}
+
+@keyframes confettiFall {
+  0%   { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
+  100% { transform: translateY(80px)  rotate(720deg); opacity: 0; }
+}
+
+@keyframes sleepBreathe {
+  0%, 100% { transform: scale(1)    rotate(-2deg); }
+  50%       { transform: scale(1.05) rotate(-2deg); }
+}
+
+@keyframes floatZZZ {
+  0%   { transform: translateY(0)    translateX(0);   opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 0.7; }
+  100% { transform: translateY(-52px) translateX(12px); opacity: 0; }
+}
+
+@keyframes fishWobble {
+  0%,100% { transform: scale(1)    rotate(0deg); }
+  18%      { transform: scale(1.12) rotate(-10deg); }
+  36%      { transform: scale(1.12) rotate(10deg); }
+  54%      { transform: scale(1.06) rotate(-6deg); }
+  72%      { transform: scale(1.06) rotate(6deg); }
+}
+
+/* Distractor fish — subtle desaturated ring so kids can learn to distinguish */
+.fish.distractor {
+  opacity: 0.82;
+}
+
+/* ── Responsive tweaks ── */
+@media (max-height: 640px) {
+  #captain-face { width: clamp(60px, 15vw, 88px); height: clamp(60px, 15vw, 88px); }
+  #bubble-num   { font-size: clamp(36px, 11vw, 60px); }
+  .bubble-line, #bubble-word { font-size: 11px; }
+  .paw-dot { width: 30px; height: 30px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #captain-area { padding: 2px 12px; }
+  #captain-face { width: 60px; height: 60px; }
+  #bubble-num   { font-size: 38px; }
+  #paw-row      { min-height: 38px; padding: 2px; }
+  .paw-dot      { width: 28px; height: 28px; }
+}
