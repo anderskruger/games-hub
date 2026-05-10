@@ -12,6 +12,7 @@
     if (kind === 'party') drawPartyThumb(ctx, c.width, c.height);
     else if (kind === 'knight') drawKnightThumb(ctx, c.width, c.height);
     else if (kind === 'forest') drawForestThumb(ctx, c.width, c.height);
+    else if (kind === 'meow') drawMeowThumb(ctx, c.width, c.height);
   });
 
   // Gently animate all thumbnails so the page feels alive
@@ -25,6 +26,7 @@
       if (kind === 'party') drawPartyThumb(ctx, c.width, c.height, t);
       else if (kind === 'knight') drawKnightThumb(ctx, c.width, c.height, t);
       else if (kind === 'forest') drawForestThumb(ctx, c.width, c.height, t);
+      else if (kind === 'meow') drawMeowThumb(ctx, c.width, c.height, t);
     });
     requestAnimationFrame(tick);
   }
@@ -452,6 +454,205 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('A PEACEFUL FOREST', W / 2, H - 11);
+  }
+
+  // ==========================================================
+  // Captain Meow's Musical Voyage — ocean kids game thumbnail
+  //   Night sea, pirate ship with cat captain, jumping fish,
+  //   floating musical notes
+  // ==========================================================
+  function drawMeowThumb(ctx, W, H, t = 0) {
+    // Sky gradient — deep indigo to midnight blue
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+    sky.addColorStop(0, '#0a0820');
+    sky.addColorStop(1, '#0a2040');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H * 0.55);
+
+    // Stars
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 40; i++) {
+      const sx = (i * 53) % W;
+      const sy = (i * 31) % (H * 0.45);
+      const twinkle = (Math.sin(t * 0.08 + i) + 1) * 0.5;
+      ctx.globalAlpha = 0.3 + twinkle * 0.7;
+      ctx.fillRect(sx, sy, i % 5 === 0 ? 2 : 1, i % 5 === 0 ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+
+    // Moon
+    const mx = W * 0.82, my = H * 0.16;
+    ctx.fillStyle = '#ffeebb';
+    for (let r = 18; r > 0; r -= 3) {
+      ctx.globalAlpha = 0.1;
+      ctx.beginPath(); ctx.arc(mx, my, r + 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(mx, my, 12, 0, Math.PI * 2); ctx.fill();
+    // Moon face (cat-themed: two dot eyes)
+    ctx.fillStyle = '#cc9944';
+    ctx.fillRect(mx - 4, my - 2, 2, 2);
+    ctx.fillRect(mx + 2, my - 2, 2, 2);
+
+    // Ocean body
+    const ocean = ctx.createLinearGradient(0, H * 0.55, 0, H);
+    ocean.addColorStop(0, '#0a3a5a');
+    ocean.addColorStop(1, '#051a2a');
+    ctx.fillStyle = ocean;
+    ctx.fillRect(0, H * 0.55, W, H * 0.45);
+
+    // Moon reflection on water
+    ctx.fillStyle = '#ffeebb';
+    for (let i = 0; i < 5; i++) {
+      ctx.globalAlpha = 0.08 - i * 0.015;
+      ctx.fillRect(mx - 4 + i * 0.5, H * 0.55 + i * 5, 8 - i, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    // Animated waves
+    const waveOff = (t * 0.8) % W;
+    for (let layer = 0; layer < 3; layer++) {
+      const wy = H * (0.55 + layer * 0.06);
+      ctx.strokeStyle = `rgba(100,200,240,${0.15 - layer * 0.04})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let x = -20; x < W + 20; x += 4) {
+        const y = wy + Math.sin((x + waveOff + layer * 40) * 0.05) * 3;
+        x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // --- Pirate ship ---
+    const shipX = W * 0.38, shipY = H * 0.52;
+    const bob = Math.sin(t * 0.04) * 2;
+
+    // Hull
+    ctx.fillStyle = '#6a3a10';
+    ctx.beginPath();
+    ctx.moveTo(shipX - 50, shipY + bob);
+    ctx.lineTo(shipX - 42, shipY + 22 + bob);
+    ctx.lineTo(shipX + 42, shipY + 22 + bob);
+    ctx.lineTo(shipX + 50, shipY + bob);
+    ctx.closePath();
+    ctx.fill();
+    // Hull highlight stripe
+    ctx.fillStyle = '#8a5a28';
+    ctx.fillRect(shipX - 48, shipY + bob + 2, 96, 4);
+    // Porthole
+    ctx.fillStyle = '#ffeeaa';
+    ctx.beginPath(); ctx.arc(shipX - 16, shipY + 12 + bob, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(shipX + 16, shipY + 12 + bob, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#cc8822';
+    ctx.beginPath(); ctx.arc(shipX - 16, shipY + 12 + bob, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(shipX + 16, shipY + 12 + bob, 3, 0, Math.PI * 2); ctx.fill();
+
+    // Mast
+    ctx.fillStyle = '#4a2808';
+    ctx.fillRect(shipX - 2, shipY - 50 + bob, 4, 52);
+
+    // Sail (puffed with wind)
+    const sailPuff = Math.sin(t * 0.05) * 3;
+    ctx.fillStyle = '#eee8d8';
+    ctx.beginPath();
+    ctx.moveTo(shipX, shipY - 48 + bob);
+    ctx.lineTo(shipX, shipY - 10 + bob);
+    ctx.quadraticCurveTo(shipX + 36 + sailPuff, shipY - 28 + bob, shipX, shipY - 48 + bob);
+    ctx.fill();
+    // Skull on sail
+    ctx.fillStyle = '#cc2222';
+    ctx.fillRect(shipX + 10, shipY - 36 + bob, 8, 6);
+    ctx.fillRect(shipX + 12, shipY - 38 + bob, 4, 2);
+
+    // Jolly Roger flag
+    const flagSway = Math.sin(t * 0.12) * 2;
+    ctx.fillStyle = '#111';
+    ctx.fillRect(shipX - 1, shipY - 56 + bob, 16 + flagSway, 8);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(shipX + 4, shipY - 54 + bob, 4, 4);
+
+    // --- Cat captain on deck ---
+    const catX = shipX - 10, catY = shipY - 2 + bob;
+    // Body
+    ctx.fillStyle = '#e08840';
+    ctx.fillRect(catX - 5, catY - 12, 10, 10);
+    // Head
+    ctx.fillStyle = '#f0a060';
+    ctx.fillRect(catX - 5, catY - 20, 10, 10);
+    // Ears
+    ctx.fillStyle = '#e08840';
+    ctx.fillRect(catX - 5, catY - 22, 3, 3);
+    ctx.fillRect(catX + 2, catY - 22, 3, 3);
+    // Eyes
+    ctx.fillStyle = '#000';
+    ctx.fillRect(catX - 3, catY - 17, 2, 2);
+    ctx.fillRect(catX + 1, catY - 17, 2, 2);
+    // Hat (captain's hat)
+    ctx.fillStyle = '#111';
+    ctx.fillRect(catX - 6, catY - 24, 12, 3);
+    ctx.fillRect(catX - 3, catY - 28, 6, 5);
+    // Tiny sword
+    ctx.fillStyle = '#aaaacc';
+    ctx.fillRect(catX + 5, catY - 10, 1, 10);
+    ctx.fillStyle = '#887744';
+    ctx.fillRect(catX + 3, catY - 10, 5, 2);
+
+    // --- Jumping fish ---
+    const fishColors = ['#ff6688', '#ffaa22', '#44ddbb', '#aa66ff', '#ff8844'];
+    for (let i = 0; i < 4; i++) {
+      const phase = t * 0.07 + i * 1.6;
+      const arc = Math.sin(phase);
+      if (arc < 0) continue; // only show when above water
+      const fx = (W * 0.12 + i * (W * 0.22) + Math.cos(phase) * 10) % (W - 20) + 10;
+      const fy = H * 0.6 - arc * 28;
+      const angle = Math.atan2(-Math.cos(phase), 1) * (arc > 0.5 ? -1 : 1);
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(angle * 0.8);
+      ctx.fillStyle = fishColors[i % fishColors.length];
+      // body
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // tail
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(14, -4);
+      ctx.lineTo(14, 4);
+      ctx.closePath();
+      ctx.fill();
+      // eye
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-6, -2, 3, 3);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(-5, -1, 1, 1);
+      ctx.restore();
+    }
+
+    // --- Floating musical notes ---
+    const noteSymbols = ['♩', '♪', '♫', '♬'];
+    for (let i = 0; i < 5; i++) {
+      const nx = (W * 0.1 + i * (W * 0.2) + Math.sin(t * 0.03 + i) * 8) % W;
+      const ny = H * 0.35 - ((t * 0.5 + i * 20) % (H * 0.35));
+      ctx.globalAlpha = 0.4 + 0.4 * Math.sin(t * 0.06 + i);
+      ctx.fillStyle = ['#ffdd44', '#ff88cc', '#44eebb', '#ffaa44', '#cc88ff'][i];
+      ctx.font = 'bold 12px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(noteSymbols[i % 4], nx, ny);
+    }
+    ctx.globalAlpha = 1;
+
+    // Title banner
+    ctx.fillStyle = '#050f1a';
+    ctx.fillRect(0, H - 22, W, 22);
+    ctx.fillStyle = '#1a5a7a';
+    ctx.fillRect(0, H - 22, W, 1);
+    ctx.fillStyle = '#55ddee';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MUSICAL ADVENTURE', W / 2, H - 11);
   }
 
   function drawTree(ctx, x, baseY, scale, t, leafColor, shadowColor) {

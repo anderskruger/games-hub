@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2A0A50">
+  <title>Kapten Mjaus Musikresa</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ══════════════════════════════════════
+         TITLE SCREEN
+    ══════════════════════════════════════ -->
+    <div id="title-screen" class="screen active">
+      <div class="title-stars">
+        <img class="bounce delay-0 star-deco" src="assets/star-deco.png" alt="" aria-hidden="true">
+        <span class="bounce delay-1">🎵</span>
+        <img class="bounce delay-2 star-deco" src="assets/star-deco.png" alt="" aria-hidden="true">
+        <span class="bounce delay-3">🎶</span>
+        <img class="bounce delay-0 star-deco" src="assets/star-deco.png" alt="" aria-hidden="true">
+      </div>
+
+      <div class="title-hero">
+        <img id="title-cat" src="assets/captain-idle.png" alt="Kapten Mjau" draggable="false">
+      </div>
+
+      <div class="title-banner-wrap">
+        <img class="title-banner-bg" src="assets/title-banner.png" alt="" aria-hidden="true" draggable="false">
+        <div class="title-text">
+          <h1 id="title-h1"></h1>
+          <h2 id="title-h2"></h2>
+        </div>
+      </div>
+
+      <p class="tagline" id="tagline"></p>
+
+      <button id="start-btn" class="btn-start"></button>
+
+      <!-- Language switcher -->
+      <div class="lang-switcher" id="title-lang-switcher" role="group" aria-label="Language">
+        <button class="lang-btn" data-lang="sv" aria-label="Svenska">
+          <svg class="flag-svg" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="36" height="24" fill="#006AA7"/>
+            <rect x="9" width="5" height="24" fill="#FECC00"/>
+            <rect y="10" width="36" height="5" fill="#FECC00"/>
+          </svg>
+        </button>
+        <button class="lang-btn" data-lang="da" aria-label="Dansk">
+          <svg class="flag-svg" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="36" height="24" fill="#C60C30"/>
+            <rect x="9" width="5" height="24" fill="white"/>
+            <rect y="10" width="36" height="5" fill="white"/>
+          </svg>
+        </button>
+        <button class="lang-btn" data-lang="en" aria-label="English">
+          <svg class="flag-svg" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="36" height="24" fill="#012169"/>
+            <line x1="0" y1="0" x2="36" y2="24" stroke="white" stroke-width="6.5"/>
+            <line x1="36" y1="0" x2="0" y2="24" stroke="white" stroke-width="6.5"/>
+            <line x1="0" y1="0" x2="36" y2="24" stroke="#C8102E" stroke-width="3.5"/>
+            <line x1="36" y1="0" x2="0" y2="24" stroke="#C8102E" stroke-width="3.5"/>
+            <rect x="13.5" y="0" width="9" height="24" fill="white"/>
+            <rect x="0" y="7.5" width="36" height="9" fill="white"/>
+            <rect x="15" y="0" width="6" height="24" fill="#C8102E"/>
+            <rect x="0" y="9" width="36" height="6" fill="#C8102E"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="title-fish-row" aria-hidden="true">
+        <img class="swim-fish"    src="assets/fish-purple.png" alt="" draggable="false">
+        <img class="swim-fish d1" src="assets/fish-pink.png"   alt="" draggable="false">
+        <img class="swim-fish d2" src="assets/fish-gold.png"   alt="" draggable="false">
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SLEEP SCREEN
+    ══════════════════════════════════════ -->
+    <div id="sleep-screen" class="screen">
+      <div class="sleep-stars" aria-hidden="true">
+        <img class="sleep-star s1 bounce delay-0 star-deco" src="assets/star-deco.png" alt="">
+        <img class="sleep-star s2 bounce delay-2 star-deco" src="assets/star-deco.png" alt="">
+        <img class="sleep-star s3 bounce delay-1 star-deco" src="assets/star-deco.png" alt="">
+      </div>
+      <div class="sleep-hero">
+        <img id="sleep-cat" src="assets/captain-sleeping.png" alt="" draggable="false">
+        <div class="zzz-wrap" aria-hidden="true">
+          <span class="zzz z1">z</span>
+          <span class="zzz z2">z</span>
+          <span class="zzz z3">Z</span>
+        </div>
+      </div>
+      <div class="sleep-title" id="sleep-title"></div>
+      <div class="sleep-sub"   id="sleep-sub"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         GAME SCREEN
+    ══════════════════════════════════════ -->
+    <div id="game-screen" class="screen">
+
+      <header id="game-header">
+        <div class="hud-badge">⭐ <span id="score">0</span></div>
+
+        <!-- Compact language switcher in header -->
+        <div class="lang-switcher compact" id="game-lang-switcher" role="group" aria-label="Language">
+          <button class="lang-btn" data-lang="sv" aria-label="Svenska">
+            <svg class="flag-svg" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="36" height="24" fill="#006AA7"/>
+              <rect x="9" width="5" height="24" fill="#FECC00"/>
+              <rect y="10" width="36" height="5" fill="#FECC00"/>
+            </svg>
+          </button>
+          <button class="lang-btn" data-lang="da" aria-label="Dansk">
+            <svg class="flag-svg" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="36" height="24" fill="#C60C30"/>
+              <rect x="9" width="5" height="24" fill="white"/>
+              <rect y="10" width="36" height="5" fill="white"/>
+            </svg>
+          </button>
+          <button class="lang-btn" data-lang="en" aria-label="English">
+            <svg class="flag-svg" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="36" height="24" fill="#012169"/>
+              <line x1="0" y1="0" x2="36" y2="24" stroke="white" stroke-width="6.5"/>
+              <line x1="36" y1="0" x2="0" y2="24" stroke="white" stroke-width="6.5"/>
+              <line x1="0" y1="0" x2="36" y2="24" stroke="#C8102E" stroke-width="3.5"/>
+              <line x1="36" y1="0" x2="0" y2="24" stroke="#C8102E" stroke-width="3.5"/>
+              <rect x="13.5" y="0" width="9" height="24" fill="white"/>
+              <rect x="0" y="7.5" width="36" height="9" fill="white"/>
+              <rect x="15" y="0" width="6" height="24" fill="#C8102E"/>
+              <rect x="0" y="9" width="36" height="6" fill="#C8102E"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="hud-badge"><span id="level-label"></span> <span id="level">1</span></div>
+      </header>
+
+      <!-- Captain Meow + prompt panel -->
+      <div id="captain-area">
+        <div id="captain-wrap">
+          <img id="captain-face" src="assets/captain-idle.png" alt="Kapten Mjau" draggable="false">
+        </div>
+        <div id="prompt-area" role="status" aria-live="polite">
+          <div class="prompt-label" id="bubble-top"></div>
+          <div id="prompt-main">
+            <div id="bubble-num">1</div>
+            <img id="bubble-fish-thumb" src="assets/fish-pink.png" alt="" draggable="false">
+          </div>
+          <div class="prompt-label" id="bubble-bot"></div>
+        </div>
+      </div>
+
+      <!-- Paw-print progress row -->
+      <div id="paw-row" role="progressbar" aria-label="Fish caught"></div>
+
+      <!-- Wave overlay — anchored to gradient boundary, independent of ocean div -->
+      <div id="wave-bar" aria-hidden="true">
+        <img src="assets/wave-tile.png" alt="" draggable="false">
+      </div>
+
+      <!-- Ocean / fish play area -->
+      <div id="ocean" role="main">
+        <img id="ship" src="assets/ship.png" alt="" aria-hidden="true" draggable="false">
+        <!-- Fish injected by JS -->
+      </div>
+
+    </div><!-- /game-screen -->
+
+    <!-- ══════════════════════════════════════
+         CELEBRATION OVERLAY
+    ══════════════════════════════════════ -->
+    <div id="celebrate" class="overlay" aria-live="assertive" aria-atomic="true">
+      <div class="overlay-card celebrate-card">
+        <img id="celebrate-captain" class="overlay-captain" src="assets/captain-excited.png" alt="Kapten Mjau" draggable="false">
+        <img id="chest-icon" class="ov-icon" src="assets/chest-closed.png" alt="" draggable="false">
+        <div class="ov-title" id="celebrate-title"></div>
+        <div class="ov-sub"   id="celebrate-sub"></div>
+        <div id="confetti-area" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         OOPS OVERLAY
+    ══════════════════════════════════════ -->
+    <div id="oops" class="overlay" aria-live="assertive" aria-atomic="true">
+      <div class="overlay-card oops-card">
+        <img class="ov-icon" src="assets/chest-closed.png" alt="" draggable="false">
+        <div class="ov-title" id="oops-title"></div>
+        <div class="ov-sub"   id="oops-sub"></div>
+      </div>
+    </div>
+
+  </div><!-- /app -->
+  <script src="game.js"></script>
+</body>
+</html>

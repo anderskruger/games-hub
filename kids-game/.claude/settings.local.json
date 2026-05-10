@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash([ -f \"C:/code/kids-game/$f\" ])",
+      "Bash(grep -oP \"\\\\\\\\\\\\$\\\\\\('[^']+'\\\\\\)\" C:/code/kids-game/game.js)",
+      "Bash(grep -v \"//\")",
+      "Bash(grep -o \"\\\\$\\('[a-z-]*'\\)\" C:/code/kids-game/game.js)"
+    ]
+  }
+}
